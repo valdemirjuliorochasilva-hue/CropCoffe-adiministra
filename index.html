@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CropCoffe Admin Master — Controle Total do App & Administradores de Fazenda</title>
+  <title>CropCoffe Admin Master — Controle Total (Alvos, Botões -1/+1, Regras & Fazendas)</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -26,7 +26,7 @@
           <i class="fa-solid fa-shield-halved"></i>
         </div>
         <h1 class="text-xl font-black text-slate-900">CropCoffe Admin Master</h1>
-        <p id="auth-subtitle" class="text-xs text-slate-500">Gestão central do aplicativo e liberação para administradores das fazendas</p>
+        <p id="auth-subtitle" class="text-xs text-slate-500">Controle total de alvos, botões (-1/+1), regras, aparência e fazendas</p>
       </div>
 
       <form onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
@@ -100,13 +100,16 @@
                 Sincronizado (RTDB)
               </span>
             </div>
-            <p id="admin-user-label" class="text-[11px] text-slate-400">Controle total dos recursos do app & pacotes enviados às fazendas</p>
+            <p id="admin-user-label" class="text-[11px] text-slate-400">Controle total de alvos, botões (-1/+1), regras & fazendas</p>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" onclick="switchAdminTab('recursos')" id="tab-recursos" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">
-            <i class="fa-solid fa-microchip mr-1"></i> Recursos & Alvos do App
+            <i class="fa-solid fa-microchip mr-1"></i> Alvos, Botões (-1/+1) & Módulos
+          </button>
+          <button type="button" onclick="switchAdminTab('regras')" id="tab-regras" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs">
+            <i class="fa-solid fa-clipboard-check mr-1"></i> Regras & Recomendações
           </button>
           <button type="button" onclick="switchAdminTab('fazenda')" id="tab-fazenda" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs">
             <i class="fa-solid fa-tractor mr-1"></i> Pacote do Admin da Fazenda
@@ -115,7 +118,7 @@
             <i class="fa-solid fa-palette mr-1"></i> Aparência & Marca
           </button>
           <button type="button" onclick="switchAdminTab('licencas')" id="tab-licencas" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
-            <i class="fa-solid fa-users-gear mr-1"></i> Licenças & Workspaces
+            <i class="fa-solid fa-users-gear mr-1"></i> Licenças & Fazendas
           </button>
           <button type="button" onclick="handleSignOut()" class="px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-extrabold text-xs" title="Sair">
             <i class="fa-solid fa-right-from-bracket"></i>
@@ -124,25 +127,25 @@
       </div>
     </header>
 
-    <!-- ABA 1: TODOS OS RECURSOS DO APP (ALVOS MIP, NDE, AMOSTRAGEM & MÓDULOS DO APK) -->
+    <!-- ABA 1: ALVOS MIP, BOTÕES -1/+1, SUB-ITENS & MÓDULOS -->
     <main id="view-recursos" class="max-w-7xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-        <!-- Alvos MIP, Nível de Atenção e NDE -->
+        <!-- Alvos MIP, Limiares e Configuração Detalhada dos Botões -1/+1 -->
         <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="font-black text-base text-slate-900">
-                <i class="fa-solid fa-bug-slash text-emerald-700 mr-1.5"></i> Pragas, Doenças, Atenção (%) e NDE (%)
+                <i class="fa-solid fa-bug-slash text-emerald-700 mr-1.5"></i> Pragas, Doenças, NDE e Contadores (-1 / +1)
               </h2>
-              <p class="text-xs text-slate-500">Define os alvos e limiares enviados para o aplicativo de coleta</p>
+              <p class="text-xs text-slate-500">Configure nome, grupo, Atenção %, NDE %, passo dos botões (-1/+1) e sub-contadores de cada alvo</p>
             </div>
             <button type="button" onclick="resetDefaultTargetsEditor()" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold">
               Restaurar Padrão Café
             </button>
           </div>
 
-          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-6 gap-2 text-xs">
             <input type="text" id="new-target-name" placeholder="Nome (Ex: Cigarrinha)" class="sm:col-span-2 p-2 rounded-xl border border-slate-300 bg-white font-bold" />
             <select id="new-target-group" class="p-2 rounded-xl border border-slate-300 bg-white font-bold">
               <option value="folhas">Folhas</option>
@@ -150,20 +153,49 @@
               <option value="ramos">Ramos</option>
             </select>
             <input type="number" step="0.1" id="new-target-warn" placeholder="Atenção %" value="5" class="p-2 rounded-xl border border-slate-300 bg-white font-mono font-bold" />
-            <div class="flex gap-1">
-              <input type="number" step="0.1" id="new-target-nde" placeholder="NDE %" value="10" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-mono font-bold" />
-              <button type="button" onclick="addCustomTargetToEditor()" class="px-3 rounded-xl bg-emerald-700 text-white font-black">+</button>
-            </div>
+            <input type="number" step="0.1" id="new-target-nde" placeholder="NDE %" value="10" class="p-2 rounded-xl border border-slate-300 bg-white font-mono font-bold" />
+            <button type="button" onclick="addCustomTargetToEditor()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white font-black">
+              + Adicionar
+            </button>
           </div>
 
-          <div id="editor-targets-list" class="space-y-2.5"></div>
+          <div id="editor-targets-list" class="space-y-3"></div>
         </section>
 
-        <!-- Amostragem Padrão & Módulos do Aplicativo -->
+        <!-- Comportamento Global dos Botões -1/+1, Amostragem & Módulos -->
         <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
           <h2 class="font-black text-base text-slate-900">
-            <i class="fa-solid fa-toggle-on text-sky-700 mr-1.5"></i> Amostragem & Módulos Habilitados no App
+            <i class="fa-solid fa-plus-minus text-sky-700 mr-1.5"></i> Botões (-1/+1), Amostragem & Módulos
           </h2>
+
+          <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-2.5 text-xs">
+            <p class="font-black text-sky-950 uppercase">Comportamento dos Botões de Contagem no App</p>
+            <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+              <input type="checkbox" id="cfg-ui-show-stepper" checked /> Exibir botões <strong>-1</strong> e <strong>+1</strong> em todos os contadores
+            </label>
+            <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+              <input type="checkbox" id="cfg-ui-allow-direct-input" checked /> Permitir digitar o número direto no campo central
+            </label>
+            <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+              <input type="checkbox" id="cfg-ui-show-quick-5" /> Exibir atalhos rápidos <strong>-5</strong> e <strong>+5</strong>
+            </label>
+            <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+              <input type="checkbox" id="cfg-ui-cap-at-sample" checked /> Travar contador no máximo da amostra (folhas/frutos/ramos)
+            </label>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Passo Padrão (+/-)</label>
+                <input type="number" id="cfg-ui-default-step" value="1" min="1" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Vibração ao Tocar</label>
+                <select id="cfg-ui-haptic" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-bold">
+                  <option value="true">Ativada</option>
+                  <option value="false">Desativada</option>
+                </select>
+              </div>
+            </div>
+          </div>
 
           <div class="grid grid-cols-3 gap-2.5 text-xs">
             <div>
@@ -228,13 +260,75 @@
           </div>
 
           <button type="button" onclick="saveFullAdminConfig()" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm shadow">
-            <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Publicar Recursos no App
+            <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Publicar Tudo no App em Tempo Real
           </button>
         </section>
       </div>
     </main>
 
-    <!-- ABA 2: O QUE VAI PARA O ADMINISTRADOR DA FAZENDA (PERMISSÕES & RECURSOS DO GESTOR DA FAZENDA) -->
+    <!-- ABA 2: REGRAS DE MONITORAMENTO, ESTÁDIOS FENOLÓGICOS & RECOMENDAÇÕES TÉCNICAS -->
+    <main id="view-regras" class="hidden max-w-7xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
+          <div>
+            <h2 class="font-black text-base text-slate-900">
+              <i class="fa-solid fa-seedling text-emerald-700 mr-1.5"></i> Estádios Fenológicos & Regras de Coleta
+            </h2>
+            <p class="text-xs text-slate-500">Defina os estádios disponíveis no app e parâmetros de intervalo de vistoria</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Intervalo Recomendado de Vistoria (dias)</label>
+              <input type="number" id="rule-scout-interval" value="7" min="1" class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Alerta de Armadilha (brocas / dia)</label>
+              <input type="number" step="0.1" id="rule-trap-threshold" value="1.0" min="0" class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold" />
+            </div>
+          </div>
+
+          <div class="text-xs">
+            <label class="block font-extrabold text-slate-600 uppercase mb-1">Estádios Fenológicos (separados por vírgula)</label>
+            <input type="text" id="rule-phenology-stages" value="Vegetativo, Florada, Chumbinho, Granação, Maturação, Pós-colheita"
+              class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold" />
+          </div>
+
+          <div class="space-y-3 text-xs pt-2 border-t border-slate-200">
+            <div>
+              <label class="block font-extrabold text-slate-700 uppercase mb-1">Diretriz Padrão — Nível de Atenção</label>
+              <textarea id="rule-warn-msg" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-medium">Intensificar o monitoramento nos talhões em atenção e acompanhar a evolução no próximo ciclo.</textarea>
+            </div>
+            <div>
+              <label class="block font-extrabold text-slate-700 uppercase mb-1">Diretriz Padrão — Nível de Dano Econômico (NDE)</label>
+              <textarea id="rule-nde-msg" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-medium">NDE atingido: avaliar controle técnico conforme recomendação agronômica, estádio da lavoura e carência.</textarea>
+            </div>
+          </div>
+
+          <button type="button" onclick="saveFullAdminConfig()" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm shadow">
+            <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Salvar Regras & Recomendações
+          </button>
+        </section>
+
+        <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-300 p-5 space-y-3">
+          <h3 class="font-black text-sm text-slate-900">Critérios de Classificação MIP</h3>
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs space-y-1">
+            <p class="font-black text-emerald-900">Abaixo da Atenção</p>
+            <p class="text-emerald-800">Incidência abaixo do percentual de atenção definido para o alvo.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs space-y-1">
+            <p class="font-black text-amber-900">Nível de Atenção</p>
+            <p class="text-amber-800">Entre o percentual de atenção e o NDE do alvo.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs space-y-1">
+            <p class="font-black text-rose-900">Acima do NDE</p>
+            <p class="text-rose-800">Igual ou superior ao Nível de Dano Econômico configurado.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ABA 3: PACOTE DO ADMINISTRADOR DA FAZENDA -->
     <main id="view-fazenda" class="hidden max-w-7xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
@@ -330,16 +424,16 @@
         <!-- Resumo Estruturado do Pacote Enviado ao Admin da Fazenda -->
         <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-300 p-5 space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="font-black text-sm text-slate-900">Resumo do Pacote Ativo (RTDB)</h3>
+            <h3 class="font-black text-sm text-slate-900">JSON Completo (RTDB)</h3>
             <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-mono font-bold">cropcoffe/remote_config</span>
           </div>
-          <p class="text-xs text-slate-500">Estrutura exata sincronizada em tempo real para o aplicativo e o painel do administrador da fazenda:</p>
+          <p class="text-xs text-slate-500">Estrutura completa sincronizada em tempo real com o app:</p>
           <pre id="farm-package-summary" class="p-3.5 rounded-2xl bg-slate-950 text-emerald-300 text-[11px] font-mono overflow-x-auto max-h-96 leading-relaxed"></pre>
         </section>
       </div>
     </main>
 
-    <!-- ABA 3: APARÊNCIA & MARCA DO APP -->
+    <!-- ABA 4: APARÊNCIA & MARCA DO APP -->
     <main id="view-aparencia" class="hidden max-w-7xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
@@ -407,6 +501,54 @@
             Modo Compacto no Celular
           </label>
 
+          
+          <!-- Configuração do Layout do PDF -->
+          <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5 text-xs">
+            <p class="font-black text-amber-950 uppercase">Layout & Impressão do Relatório PDF</p>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Orientação</label>
+                <select id="pdf-orientation" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-bold">
+                  <option value="portrait">Retrato (A4)</option>
+                  <option value="landscape">Paisagem (A4)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Margem (mm)</label>
+                <input type="number" id="pdf-margin-mm" value="12" min="5" max="30" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Escala Fonte (%)</label>
+                <input type="number" id="pdf-font-scale" value="100" min="75" max="125" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-mono font-bold" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" id="pdf-show-header" checked /> Cabeçalho, Logo & Fazenda
+              </label>
+              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" id="pdf-show-kpis" checked /> Cards de Resumo / KPIs
+              </label>
+              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" id="pdf-show-table" checked /> Tabela Completa de Alvos & NDE
+              </label>
+              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" id="pdf-show-advice" checked /> Recomendações Agronômicas
+              </label>
+              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" id="pdf-avoid-split" checked /> Evitar corte de blocos entre páginas
+              </label>
+              <label class="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" id="pdf-show-footer" checked /> Rodapé com Data & Assinatura
+              </label>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Título do Relatório PDF</label>
+              <input type="text" id="pdf-title" placeholder="Laudo Técnico de Monitoramento MIP — Café" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-medium" />
+            </div>
+          </div>
+
+
           <button type="button" onclick="saveFullAdminConfig()" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm shadow">
             <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Salvar Aparência & Aplicar em Tempo Real
           </button>
@@ -426,8 +568,12 @@
             </div>
             <div class="p-3 space-y-2">
               <div id="preview-card" class="bg-white p-2.5 border border-slate-200" style="border-radius:1rem;">
-                <p class="text-[11px] font-bold text-slate-800">Talhão 01 • Coleta MIP</p>
-                <p class="text-[10px] text-slate-500">Alvos, NDE e GPS sincronizados</p>
+                <p class="text-[11px] font-bold text-slate-800">Talhão 01 • Bicho-mineiro</p>
+                <div class="mt-2 flex items-center justify-between bg-slate-100 rounded-lg p-1.5">
+                  <span class="px-2.5 py-1 rounded bg-rose-600 text-white font-mono text-[11px] font-black">-1</span>
+                  <span class="font-mono text-xs font-black text-slate-900">2</span>
+                  <span class="px-2.5 py-1 rounded bg-emerald-600 text-white font-mono text-[11px] font-black">+1</span>
+                </div>
               </div>
               <button type="button" id="preview-btn" class="w-full py-2 text-white text-[11px] font-extrabold" style="background:#047857; border-radius:0.75rem;">
                 Salvar Ponto & Sincronizar
@@ -438,9 +584,9 @@
       </div>
     </main>
 
-    <!-- ABA 4: LICENÇAS, PAPÉIS (ADMIN FAZENDA vs TÉCNICO) & WORKSPACES -->
+    <!-- ABA 5: LICENÇAS, PAPÉIS & WORKSPACES -->
     <main id="view-licencas" class="hidden max-w-7xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
-      <div class="bg-white rounded-2xl border border-slate-300 p-5 space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-black text-base text-slate-900">
@@ -449,7 +595,18 @@
             <p class="text-xs text-slate-500">Defina o workspace (`farmId`), o papel (`admin_fazenda` ou `tecnico`) e libere/bloqueie o acesso</p>
           </div>
         </div>
-        <div id="admin-licenses-list" class="space-y-2.5 text-xs"></div>
+
+        <form onsubmit="createWorkspaceEntry(event)" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+          <input type="text" id="new-ws-id" required placeholder="ID da Fazenda (ex: fazenda-boa-vista)" class="p-2 rounded-xl border border-slate-300 bg-white font-mono font-bold" />
+          <input type="text" id="new-ws-name" required placeholder="Nome da Fazenda" class="p-2 rounded-xl border border-slate-300 bg-white font-bold" />
+          <input type="text" id="new-ws-city" placeholder="Cidade / UF" class="p-2 rounded-xl border border-slate-300 bg-white font-bold" />
+          <button type="submit" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold">
+            <i class="fa-solid fa-plus mr-1"></i> Registrar Fazenda
+          </button>
+        </form>
+
+        <div id="admin-workspaces-list" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+        <div id="admin-licenses-list" class="space-y-2.5 text-xs pt-2 border-t border-slate-200"></div>
       </div>
     </main>
   </div>
@@ -466,7 +623,7 @@
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getDatabase, ref, onValue, set, update, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, onValue, set, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyDtXA-eepRhxPxwgyywPQqBrXS5fp4_Kbw",
@@ -480,13 +637,13 @@
 
     const ADMIN_EMAILS = ['valdemirjuliorochasilva@gmail.com'];
     const DEFAULT_TARGETS = [
-      { id: 'bicho_mineiro', name: 'Bicho-mineiro', group: 'folhas', warnPct: 10, ndePct: 20, subItems: [{ id: 'larvaAlive', label: 'Folhas minadas', mode: 'pct_live' }] },
-      { id: 'broca_cafe', name: 'Broca-do-café', group: 'frutos', warnPct: 1.5, ndePct: 3, subItems: [{ id: 'alive', label: 'Frutos broqueados', mode: 'pct_live' }] },
-      { id: 'ferrugem', name: 'Ferrugem', group: 'folhas', warnPct: 2.5, ndePct: 5, subItems: [{ id: 'lesoes', label: 'Folhas c/ pústulas', mode: 'pct_live' }] },
-      { id: 'cercospora_folha', name: 'Cercosporiose', group: 'folhas', warnPct: 5, ndePct: 10, subItems: [{ id: 'manchas', label: 'Folhas lesionadas', mode: 'pct_live' }] },
-      { id: 'acaro_vermelho', name: 'Ácaro-vermelho', group: 'folhas', warnPct: 5, ndePct: 10, subItems: [{ id: 'ativos', label: 'Folhas atacadas', mode: 'pct_live' }] },
-      { id: 'cochonilha_roseta', name: 'Cochonilha', group: 'frutos', warnPct: 5, ndePct: 10, subItems: [{ id: 'rosetas', label: 'Rosetas atacadas', mode: 'pct_live' }] },
-      { id: 'phoma', name: 'Phoma', group: 'ramos', warnPct: 5, ndePct: 10, subItems: [{ id: 'ponteiros', label: 'Ponteiros atacados', mode: 'pct_live' }] }
+      { id: 'bicho_mineiro', name: 'Bicho-mineiro', group: 'folhas', warnPct: 10, ndePct: 20, step: 1, showStepper: true, subItems: [{ id: 'larvaAlive', label: 'Folhas minadas', mode: 'pct_live', step: 1 }] },
+      { id: 'broca_cafe', name: 'Broca-do-café', group: 'frutos', warnPct: 1.5, ndePct: 3, step: 1, showStepper: true, subItems: [{ id: 'alive', label: 'Frutos broqueados', mode: 'pct_live', step: 1 }] },
+      { id: 'ferrugem', name: 'Ferrugem', group: 'folhas', warnPct: 2.5, ndePct: 5, step: 1, showStepper: true, subItems: [{ id: 'lesoes', label: 'Folhas c/ pústulas', mode: 'pct_live', step: 1 }] },
+      { id: 'cercospora_folha', name: 'Cercosporiose', group: 'folhas', warnPct: 5, ndePct: 10, step: 1, showStepper: true, subItems: [{ id: 'manchas', label: 'Folhas lesionadas', mode: 'pct_live', step: 1 }] },
+      { id: 'acaro_vermelho', name: 'Ácaro-vermelho', group: 'folhas', warnPct: 5, ndePct: 10, step: 1, showStepper: true, subItems: [{ id: 'ativos', label: 'Folhas atacadas', mode: 'pct_live', step: 1 }] },
+      { id: 'cochonilha_roseta', name: 'Cochonilha', group: 'frutos', warnPct: 5, ndePct: 10, step: 1, showStepper: true, subItems: [{ id: 'rosetas', label: 'Rosetas atacadas', mode: 'pct_live', step: 1 }] },
+      { id: 'phoma', name: 'Phoma', group: 'ramos', warnPct: 5, ndePct: 10, step: 1, showStepper: true, subItems: [{ id: 'ponteiros', label: 'Ponteiros atacados', mode: 'pct_live', step: 1 }] }
     ];
 
     const PRESET_COLORS = {
@@ -505,15 +662,15 @@
 
     let authMode = 'login';
     let editorTargets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
-    let unsubAllLic = null, unsubRcfg = null;
+    let unsubAllLic = null, unsubRcfg = null, unsubFarms = null;
 
     function escapeHTML(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function detachAll() {
-      [unsubAllLic, unsubRcfg].forEach((fn) => { if (typeof fn === 'function') { try { fn(); } catch (e) {} } });
-      unsubAllLic = unsubRcfg = null;
+      [unsubAllLic, unsubRcfg, unsubFarms].forEach((fn) => { if (typeof fn === 'function') { try { fn(); } catch (e) {} } });
+      unsubAllLic = unsubRcfg = unsubFarms = null;
     }
 
     window.setAuthMode = (mode) => {
@@ -569,7 +726,7 @@
     window.handleSignOut = async () => { detachAll(); await signOut(auth); };
 
     window.switchAdminTab = (tab) => {
-      ['recursos', 'fazenda', 'aparencia', 'licencas'].forEach((k) => {
+      ['recursos', 'regras', 'fazenda', 'aparencia', 'licencas'].forEach((k) => {
         document.getElementById(`view-${k}`).classList.toggle('hidden', k !== tab);
         const btn = document.getElementById(`tab-${k}`);
         if (btn && k !== 'licencas') {
@@ -580,25 +737,71 @@
       });
     };
 
-    function renderEditorTargets() {
+    window.addSubItemToTarget = (tIdx) => {
+      const target = editorTargets[tIdx];
+      if (!target) return;
+      if (!Array.isArray(target.subItems)) target.subItems = [];
+      target.subItems.push({
+        id: 'item_' + Date.now().toString().slice(-4),
+        label: 'Novo contador',
+        mode: 'pct_live',
+        step: target.step || 1
+      });
+      renderEditorTargets();
+    };
+
+    window.renderEditorTargets = () => {
       const box = document.getElementById('editor-targets-list');
-      box.innerHTML = editorTargets.map((t, idx) => `
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div>
-            <p class="font-black text-slate-900">${escapeHTML(t.name)} <span class="text-slate-400 font-normal">(${escapeHTML(t.group)})</span></p>
-            <p class="text-[11px] text-slate-500">Atenção: <strong>${t.warnPct}%</strong> • NDE: <strong>${t.ndePct}%</strong></p>
+      box.innerHTML = editorTargets.map((t, idx) => {
+        const subs = Array.isArray(t.subItems) ? t.subItems : [];
+        return `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" value="${escapeHTML(t.name)}" onchange="editorTargets[${idx}].name = this.value;"
+                class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-black text-slate-900" />
+              <select onchange="editorTargets[${idx}].group = this.value;" class="px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold">
+                <option value="folhas" ${t.group === 'folhas' ? 'selected' : ''}>Folhas</option>
+                <option value="frutos" ${t.group === 'frutos' ? 'selected' : ''}>Frutos</option>
+                <option value="ramos" ${t.group === 'ramos' ? 'selected' : ''}>Ramos</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label class="text-[10px] font-bold text-slate-500">Atenção %</label>
+              <input type="number" step="0.1" value="${t.warnPct}" onchange="editorTargets[${idx}].warnPct = Number(this.value) || 0;"
+                class="w-14 p-1 rounded-lg border border-slate-300 bg-white font-mono font-bold text-center" />
+              <label class="text-[10px] font-bold text-slate-500">NDE %</label>
+              <input type="number" step="0.1" value="${t.ndePct}" onchange="editorTargets[${idx}].ndePct = Number(this.value) || 0;"
+                class="w-14 p-1 rounded-lg border border-slate-300 bg-white font-mono font-bold text-center" />
+              <button type="button" onclick="editorTargets.splice(${idx}, 1); renderEditorTargets();"
+                class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold" title="Remover alvo"><i class="fa-solid fa-trash"></i></button>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5">
-            <input type="number" step="0.1" value="${t.warnPct}" onchange="editorTargets[${idx}].warnPct = Number(this.value) || 0; renderEditorTargets();"
-              class="w-16 p-1.5 rounded-lg border border-slate-300 bg-white font-mono font-bold text-center" title="Atenção %" />
-            <input type="number" step="0.1" value="${t.ndePct}" onchange="editorTargets[${idx}].ndePct = Number(this.value) || 0; renderEditorTargets();"
-              class="w-16 p-1.5 rounded-lg border border-slate-300 bg-white font-mono font-bold text-center" title="NDE %" />
-            <button type="button" onclick="editorTargets.splice(${idx}, 1); renderEditorTargets();"
-              class="px-2 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold"><i class="fa-solid fa-trash"></i></button>
+
+          <div class="pl-3 border-l-2 border-emerald-300 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold text-slate-600 uppercase">Contadores (-1 / +1) deste alvo:</span>
+              <button type="button" onclick="addSubItemToTarget(${idx})" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">
+                + Contador (-1/+1)
+              </button>
+            </div>
+            ${subs.map((s, sIdx) => `
+              <div class="flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-xl border border-slate-200">
+                <input type="text" value="${escapeHTML(s.label)}" onchange="editorTargets[${idx}].subItems[${sIdx}].label = this.value;"
+                  class="flex-1 min-w-[130px] px-2 py-1 rounded border border-slate-300 font-bold" placeholder="Rótulo do contador" />
+                <span class="text-[10px] font-bold text-slate-500">Passo +/-:</span>
+                <input type="number" min="1" value="${s.step || t.step || 1}" onchange="editorTargets[${idx}].subItems[${sIdx}].step = Number(this.value) || 1;"
+                  class="w-12 p-1 rounded border border-slate-300 font-mono font-bold text-center" />
+                <label class="flex items-center gap-1 text-[11px] font-bold text-slate-700 px-1">
+                  <input type="checkbox" ${s.showStepper !== false ? 'checked' : ''} onchange="editorTargets[${idx}].subItems[${sIdx}].showStepper = this.checked;" /> -1/+1
+                </label>
+                ${subs.length > 1 ? `<button type="button" onclick="editorTargets[${idx}].subItems.splice(${sIdx}, 1); renderEditorTargets();" class="px-1.5 py-1 rounded bg-rose-50 text-rose-700"><i class="fa-solid fa-xmark"></i></button>` : ''}
+              </div>
+            `).join('')}
           </div>
         </div>
-      `).join('');
-    }
+      `;}).join('');
+    };
 
     window.addCustomTargetToEditor = () => {
       const name = document.getElementById('new-target-name').value.trim();
@@ -608,8 +811,8 @@
       const ndePct = Number(document.getElementById('new-target-nde').value) || 10;
       const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString().slice(-4);
       editorTargets.push({
-        id, name, group, warnPct, ndePct,
-        subItems: [{ id: 'count', label: 'Ocorrências', mode: 'pct_live' }]
+        id, name, group, warnPct, ndePct, step: 1, showStepper: true,
+        subItems: [{ id: 'count', label: 'Ocorrências', mode: 'pct_live', step: 1, showStepper: true }]
       });
       document.getElementById('new-target-name').value = '';
       renderEditorTargets();
@@ -663,6 +866,9 @@
         thresholds[t.id] = { warnPct: Number(t.warnPct) || 0, ndePct: Number(t.ndePct) || 0 };
       });
 
+      const stages = document.getElementById('rule-phenology-stages').value
+        .split(',').map((s) => s.trim()).filter(Boolean);
+
       return {
         newUserMode: document.getElementById('cfg-new-mode').value,
         trialDays: Number(document.getElementById('cfg-trial-days').value) || 7,
@@ -670,6 +876,14 @@
         bannerNotice: document.getElementById('cfg-banner').value.trim(),
         allowPdf: document.getElementById('cfg-allow-pdf').checked,
         allowKml: document.getElementById('cfg-allow-kml').checked,
+        counterControls: {
+          showStepperButtons: document.getElementById('cfg-ui-show-stepper').checked,
+          allowDirectInput: document.getElementById('cfg-ui-allow-direct-input').checked,
+          showQuick5Buttons: document.getElementById('cfg-ui-show-quick-5').checked,
+          capAtSampleSize: document.getElementById('cfg-ui-cap-at-sample').checked,
+          defaultStep: Number(document.getElementById('cfg-ui-default-step').value) || 1,
+          hapticFeedback: document.getElementById('cfg-ui-haptic').value === 'true'
+        },
         modules: {
           traps: document.getElementById('cfg-mod-traps').checked,
           plots: document.getElementById('cfg-mod-plots').checked,
@@ -680,6 +894,13 @@
           leaves: Number(document.getElementById('cfg-sample-leaves').value) || 20,
           fruits: Number(document.getElementById('cfg-sample-fruits').value) || 20,
           branches: Number(document.getElementById('cfg-sample-branches').value) || 10
+        },
+        rulesConfig: {
+          scoutIntervalDays: Number(document.getElementById('rule-scout-interval').value) || 7,
+          trapDailyThreshold: Number(document.getElementById('rule-trap-threshold').value) || 1.0,
+          phenologyStages: stages.length ? stages : ['Vegetativo', 'Florada', 'Granação', 'Maturação'],
+          warnGuidance: document.getElementById('rule-warn-msg').value.trim(),
+          ndeGuidance: document.getElementById('rule-nde-msg').value.trim()
         },
         farmAdminPackage: {
           realtimeMap: document.getElementById('farm-perm-realtime-map').checked,
@@ -706,6 +927,18 @@
           borderRadius: document.getElementById('cfg-radius').value,
           compactMode: document.getElementById('cfg-compact-mode').checked
         },
+        pdfLayout: {
+          title: document.getElementById('pdf-title').value.trim() || 'Laudo Técnico de Monitoramento MIP',
+          orientation: document.getElementById('pdf-orientation').value,
+          marginMm: Number(document.getElementById('pdf-margin-mm').value) || 12,
+          fontScale: Number(document.getElementById('pdf-font-scale').value) || 100,
+          showHeader: document.getElementById('pdf-show-header').checked,
+          showKpis: document.getElementById('pdf-show-kpis').checked,
+          showTable: document.getElementById('pdf-show-table').checked,
+          showAdvice: document.getElementById('pdf-show-advice').checked,
+          avoidSplit: document.getElementById('pdf-avoid-split').checked,
+          showFooter: document.getElementById('pdf-show-footer').checked
+        },
         updatedAt: Date.now()
       };
     }
@@ -714,13 +947,31 @@
       const cfg = buildConfigPayload();
       await update(ref(rtdb, 'cropcoffe/remote_config'), cfg);
       document.getElementById('farm-package-summary').textContent = JSON.stringify(cfg, null, 2);
-      alert('Configurações administrativas e pacote da fazenda salvos e sincronizados em tempo real!');
+      alert('Todas as configurações (alvos, botões -1/+1, regras, aparência e pacote da fazenda) foram publicadas!');
     };
 
     window.updateClientLicense = async (uid, status) => {
       const farmId = document.getElementById(`lic-ws-${uid}`)?.value.trim() || 'fazenda-principal';
       const role = document.getElementById(`lic-role-${uid}`)?.value || 'admin_fazenda';
       await update(ref(rtdb, `cropcoffe/licencas/${uid}`), { status, farmId, role });
+    };
+
+    window.createWorkspaceEntry = async (e) => {
+      e.preventDefault();
+      const rawId = document.getElementById('new-ws-id').value.trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+      const name = document.getElementById('new-ws-name').value.trim();
+      const city = document.getElementById('new-ws-city').value.trim();
+      if (!rawId || !name) return;
+      await set(ref(rtdb, `cropcoffe/farms/${rawId}/meta`), {
+        farmId: rawId,
+        name,
+        city,
+        createdAt: Date.now()
+      });
+      document.getElementById('new-ws-id').value = '';
+      document.getElementById('new-ws-name').value = '';
+      document.getElementById('new-ws-city').value = '';
+      alert(`Fazenda/Workspace "${rawId}" registrado!`);
     };
 
     function initAdmin() {
@@ -742,6 +993,16 @@
         document.getElementById('cfg-banner').value = c.bannerNotice || '';
         document.getElementById('cfg-allow-pdf').checked = c.allowPdf !== false;
         document.getElementById('cfg-allow-kml').checked = c.allowKml !== false;
+
+        if (c.counterControls) {
+          document.getElementById('cfg-ui-show-stepper').checked = c.counterControls.showStepperButtons !== false;
+          document.getElementById('cfg-ui-allow-direct-input').checked = c.counterControls.allowDirectInput !== false;
+          document.getElementById('cfg-ui-show-quick-5').checked = c.counterControls.showQuick5Buttons === true;
+          document.getElementById('cfg-ui-cap-at-sample').checked = c.counterControls.capAtSampleSize !== false;
+          document.getElementById('cfg-ui-default-step').value = c.counterControls.defaultStep ?? 1;
+          document.getElementById('cfg-ui-haptic').value = c.counterControls.hapticFeedback === false ? 'false' : 'true';
+        }
+
         document.getElementById('cfg-mod-traps').checked = c.modules?.traps !== false;
         document.getElementById('cfg-mod-plots').checked = c.modules?.plots !== false;
         document.getElementById('cfg-mod-gps-lock').checked = c.modules?.requireGpsLock !== false;
@@ -749,6 +1010,16 @@
         document.getElementById('cfg-sample-leaves').value = c.sampleDefaults?.leaves ?? 20;
         document.getElementById('cfg-sample-fruits').value = c.sampleDefaults?.fruits ?? 20;
         document.getElementById('cfg-sample-branches').value = c.sampleDefaults?.branches ?? 10;
+
+        if (c.rulesConfig) {
+          document.getElementById('rule-scout-interval').value = c.rulesConfig.scoutIntervalDays ?? 7;
+          document.getElementById('rule-trap-threshold').value = c.rulesConfig.trapDailyThreshold ?? 1.0;
+          if (Array.isArray(c.rulesConfig.phenologyStages)) {
+            document.getElementById('rule-phenology-stages').value = c.rulesConfig.phenologyStages.join(', ');
+          }
+          if (c.rulesConfig.warnGuidance) document.getElementById('rule-warn-msg').value = c.rulesConfig.warnGuidance;
+          if (c.rulesConfig.ndeGuidance) document.getElementById('rule-nde-msg').value = c.rulesConfig.ndeGuidance;
+        }
 
         if (c.farmAdminPackage) {
           document.getElementById('farm-perm-realtime-map').checked = c.farmAdminPackage.realtimeMap !== false;
@@ -775,8 +1046,39 @@
           document.getElementById('cfg-compact-mode').checked = c.appearance.compactMode === true;
           updateAppearancePreview();
         }
+        if (c.pdfLayout) {
+          document.getElementById('pdf-title').value = c.pdfLayout.title || '';
+          document.getElementById('pdf-orientation').value = c.pdfLayout.orientation || 'portrait';
+          document.getElementById('pdf-margin-mm').value = c.pdfLayout.marginMm ?? 12;
+          document.getElementById('pdf-font-scale').value = c.pdfLayout.fontScale ?? 100;
+          document.getElementById('pdf-show-header').checked = c.pdfLayout.showHeader !== false;
+          document.getElementById('pdf-show-kpis').checked = c.pdfLayout.showKpis !== false;
+          document.getElementById('pdf-show-table').checked = c.pdfLayout.showTable !== false;
+          document.getElementById('pdf-show-advice').checked = c.pdfLayout.showAdvice !== false;
+          document.getElementById('pdf-avoid-split').checked = c.pdfLayout.avoidSplit !== false;
+          document.getElementById('pdf-show-footer').checked = c.pdfLayout.showFooter !== false;
+        }
 
         document.getElementById('farm-package-summary').textContent = JSON.stringify(c, null, 2);
+      });
+
+      unsubFarms = onValue(ref(rtdb, 'cropcoffe/farms'), (snap) => {
+        const wsBox = document.getElementById('admin-workspaces-list');
+        if (!snap.exists()) {
+          wsBox.innerHTML = '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px]">Workspace padrão: <strong>fazenda-principal</strong></div>';
+          return;
+        }
+        const farms = Object.entries(snap.val());
+        wsBox.innerHTML = farms.map(([wsId, data]) => {
+          const meta = data?.meta || {};
+          return `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="font-black text-slate-900">${escapeHTML(meta.name || wsId)}</p>
+              <p class="font-mono text-[11px] text-emerald-700">${escapeHTML(wsId)}</p>
+              ${meta.city ? `<p class="text-[11px] text-slate-500">${escapeHTML(meta.city)}</p>` : ''}
+            </div>
+          `;
+        }).join('');
       });
 
       unsubAllLic = onValue(ref(rtdb, 'cropcoffe/licencas'), (snap) => {
