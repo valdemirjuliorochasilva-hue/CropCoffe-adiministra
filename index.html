@@ -662,15 +662,15 @@
 
     let authMode = 'login';
     let editorTargets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
-    let unsubAllLic = null, unsubRcfg = null, unsubFarms = null;
+    let unsubAllLic = null, unsubRcfg = null, unsubFarms = null, unsubMainAppFarms = null;
 
     function escapeHTML(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function detachAll() {
-      [unsubAllLic, unsubRcfg, unsubFarms].forEach((fn) => { if (typeof fn === 'function') { try { fn(); } catch (e) {} } });
-      unsubAllLic = unsubRcfg = unsubFarms = null;
+      [unsubAllLic, unsubRcfg, unsubFarms, unsubMainAppFarms].forEach((fn) => { if (typeof fn === 'function') { try { fn(); } catch (e) {} } });
+      unsubAllLic = unsubRcfg = unsubFarms = unsubMainAppFarms = null;
     }
 
     window.setAuthMode = (mode) => {
@@ -1062,35 +1062,101 @@
         document.getElementById('farm-package-summary').textContent = JSON.stringify(c, null, 2);
       });
 
-      unsubFarms = onValue(ref(rtdb, 'cropcoffe/farms'), (snap) => {
+      let latestFarmsMap = {};
+      let latestMainFarms = [];
+      let latestLicensesEntries = [];
+
+      function renderFarmsAndTechnicians() {
         const wsBox = document.getElementById('admin-workspaces-list');
-        if (!snap.exists()) {
-          wsBox.innerHTML = '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px]">Workspace padrão: <strong>fazenda-principal</strong></div>';
-          return;
+        const combinedFarms = new Map();
+
+        combinedFarms.set('fazenda-principal', {
+          id: 'fazenda-principal',
+          name: 'Fazenda Principal (Workspace Padrão)',
+          city: ''
+        });
+
+        if (Array.isArray(latestMainFarms)) {
+          latestMainFarms.forEach((f) => {
+            if (f && (f.id || f.name)) {
+              const fid = String(f.id || f.name);
+              combinedFarms.set(fid, { id: fid, name: f.name || fid, city: f.city || '' });
+            }
+          });
         }
-        const farms = Object.entries(snap.val());
-        wsBox.innerHTML = farms.map(([wsId, data]) => {
+
+        Object.entries(latestFarmsMap || {}).forEach(([wsId, data]) => {
           const meta = data?.meta || {};
+          const innerFarms = data?.data?.appSettings?.farms || data?.appSettings?.farms;
+          if (Array.isArray(innerFarms)) {
+            innerFarms.forEach((f) => {
+              if (f && (f.id || f.name)) {
+                const fid = String(f.id || f.name);
+                combinedFarms.set(fid, { id: fid, name: f.name || fid, city: f.city || meta.city || '' });
+              }
+            });
+          }
+          combinedFarms.set(wsId, {
+            id: wsId,
+            name: meta.name || wsId,
+            city: meta.city || ''
+          });
+        });
+
+        latestLicensesEntries.forEach(([, l]) => {
+          if (l && l.farmId && !combinedFarms.has(l.farmId)) {
+            combinedFarms.set(l.farmId, { id: l.farmId, name: l.farmId, city: '' });
+          }
+        });
+
+        const farmCards = Array.from(combinedFarms.values()).map((f) => {
+          const techsCount = latestLicensesEntries.filter(([, l]) => (l?.farmId || 'fazenda-principal') === f.id).length;
           return `
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <p class="font-black text-slate-900">${escapeHTML(meta.name || wsId)}</p>
-              <p class="font-mono text-[11px] text-emerald-700">${escapeHTML(wsId)}</p>
-              ${meta.city ? `<p class="text-[11px] text-slate-500">${escapeHTML(meta.city)}</p>` : ''}
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-1.5">
+              <div>
+                <p class="font-black text-slate-900">${escapeHTML(f.name)}</p>
+                <p class="font-mono text-[11px] text-emerald-700">${escapeHTML(f.id)}</p>
+                ${f.city ? `<p class="text-[11px] text-slate-500">${escapeHTML(f.city)}</p>` : ''}
+              </div>
+              <p class="text-[11px] font-bold text-slate-600">
+                <i class="fa-solid fa-user-helmet-safety mr-1 text-emerald-700"></i>${techsCount} usuário(s)/técnico(s) vinculado(s)
+              </p>
             </div>
           `;
-        }).join('');
+        });
+
+        wsBox.innerHTML = farmCards.length
+          ? farmCards.join('')
+          : '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px]">Workspace padrão: <strong>fazenda-principal</strong></div>';
+      }
+
+      const unsubMainAppFarms = onValue(ref(rtdb, 'cropcoffe/fazenda-principal/data/appSettings/farms'), (snap) => {
+        latestMainFarms = snap.exists() ? snap.val() : [];
+        renderFarmsAndTechnicians();
+      });
+
+      unsubFarms = onValue(ref(rtdb, 'cropcoffe/farms'), (snap) => {
+        latestFarmsMap = snap.exists() ? snap.val() : {};
+        renderFarmsAndTechnicians();
       });
 
       unsubAllLic = onValue(ref(rtdb, 'cropcoffe/licencas'), (snap) => {
         const listEl = document.getElementById('admin-licenses-list');
-        if (!snap.exists()) { listEl.innerHTML = '<p class="text-slate-500 italic">Nenhum usuário cadastrado.</p>'; return; }
+        if (!snap.exists()) {
+          latestLicensesEntries = [];
+          renderFarmsAndTechnicians();
+          listEl.innerHTML = '<p class="text-slate-500 italic">Nenhum usuário cadastrado.</p>';
+          return;
+        }
         const entries = Object.entries(snap.val());
+        latestLicensesEntries = entries;
+        renderFarmsAndTechnicians();
 
         listEl.innerHTML = entries.map(([uid, l]) => `
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p class="font-extrabold text-slate-900">${escapeHTML(l.email || uid)}</p>
-              <p class="text-[11px] text-slate-500">Status: <strong>${escapeHTML(l.status)}</strong> • Papel: <strong>${escapeHTML(l.role || 'admin_fazenda')}</strong> • UID: <span class="font-mono">${escapeHTML(uid)}</span></p>
+              <p class="font-extrabold text-slate-900">${escapeHTML(l.email || uid)}${l.name ? ` — <span class="text-emerald-800">${escapeHTML(l.name)}</span>` : ''}</p>
+              <p class="text-[11px] text-slate-500">Status: <strong>${escapeHTML(l.status)}</strong> • Papel: <strong>${escapeHTML(l.role || 'admin_fazenda')}</strong> • Fazenda: <span class="font-mono font-bold text-slate-700">${escapeHTML(l.farmId || 'fazenda-principal')}</span> • UID: <span class="font-mono">${escapeHTML(uid)}</span></p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <select id="lic-role-${escapeHTML(uid)}" class="px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-[11px]">
@@ -1133,4 +1199,4 @@
     });
   </script>
 </body>
-</html>
+        </html>
