@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CropCoffe Admin Master — Controle Total do App & Administradores de Fazenda</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TELA DE AUTENTICAÇÃO MASTER -->
+  <div id="login-screen" class="flex-1 flex items-center justify-center p-5 bg-slate-950">
+    <div class="max-w-md w-full bg-white rounded-3xl border border-slate-300 p-7 shadow-2xl space-y-5">
+      <div class="text-center space-y-1.5">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-700 text-white flex items-center justify-center mx-auto text-2xl shadow">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h1 class="text-xl font-black text-slate-900">CropCoffe Admin Master</h1>
+        <p id="auth-subtitle" class="text-xs text-slate-500">Gestão central do aplicativo e liberação para administradores das fazendas</p>
+      </div>
+
+      <form onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">E-mail Administrador</label>
+          <input type="email" id="auth-email" required placeholder="admin@email.com"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-medium" />
+        </div>
+
+        <div id="auth-pass-wrap">
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-[11px] font-extrabold text-slate-700 uppercase">Senha</label>
+            <button type="button" onclick="setAuthMode('reset')" class="text-[11px] font-bold text-emerald-700 hover:underline">Esqueci a senha</button>
+          </div>
+          <input type="password" id="auth-pass" required minlength="6" placeholder="Mínimo 6 caracteres"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-medium" />
+        </div>
+
+        <div id="auth-feedback" class="hidden p-3 rounded-xl text-xs font-bold"></div>
+
+        <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm shadow">
+          <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Entrar no Console Admin
+        </button>
+      </form>
+
+      <div class="relative flex items-center py-1">
+        <div class="flex-grow border-t border-slate-200"></div>
+        <span class="mx-3 text-[11px] font-bold text-slate-400 uppercase">ou</span>
+        <div class="flex-grow border-t border-slate-200"></div>
+      </div>
+
+      <button type="button" id="google-signin-btn" onclick="handleGoogleSignIn()"
+        class="w-full py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-extrabold text-sm shadow-sm flex items-center justify-center gap-2.5 transition">
+        <i class="fa-brands fa-google text-rose-600 text-base"></i>
+        <span>Entrar com conta Google</span>
+      </button>
+
+      <div id="auth-to-login" class="hidden pt-2 text-center text-xs">
+        <button type="button" onclick="setAuthMode('login')" class="font-extrabold text-slate-700 hover:underline">
+          <i class="fa-solid fa-arrow-left mr-1"></i> Voltar para o login
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOQUEIO PARA NÃO-ADMINISTRADORES -->
+  <div id="unauthorized-screen" class="hidden flex-1 flex items-center justify-center p-5 bg-slate-950">
+    <div class="max-w-md w-full bg-white rounded-3xl border border-slate-300 p-7 shadow-2xl text-center space-y-4">
+      <div class="w-16 h-16 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center mx-auto text-3xl">
+        <i class="fa-solid fa-ban"></i>
+      </div>
+      <h2 class="text-xl font-black text-slate-900">Acesso Restrito ao Administrador Master</h2>
+      <p class="text-xs text-slate-600">Esta suíte é exclusiva para administração central do aplicativo e gestão de licenças.</p>
+      <div id="unauth-email" class="p-3 rounded-xl bg-slate-100 text-[11px] font-mono break-all"></div>
+      <button type="button" onclick="handleSignOut()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-extrabold text-xs">Sair da Conta</button>
+    </div>
+  </div>
+
+  <!-- CONSOLE ADMINISTRATIVO PRINCIPAL -->
+  <div id="admin-console" class="hidden flex-1 flex flex-col">
+    <header class="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-lg font-black">
+            <i class="fa-solid fa-sliders"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-black text-base tracking-tight">CropCoffe Admin Master</h1>
+              <span id="conn-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-900/70 text-emerald-300 border border-emerald-600">
+                Sincronizado (RTDB)
+              </span>
+            </div>
+            <p id="admin-user-label" class="text-[11px] text-slate-400">Controle total dos recursos do app & pacotes enviados às fazendas</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="switchAdminTab('recursos')" id="tab-recursos" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">
+            <i class="fa-solid fa-microchip mr-1"></i> Recursos & Alvos do App
+          </button>
+          <button type="button" onclick="switchAdminTab('fazenda')" id="tab-fazenda" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs">
+            <i class="fa-solid fa-tractor mr-1"></i> Pacote do Admin da Fazenda
+          </button>
+          <button type="button" onclick="switchAdminTab('aparencia')" id="tab-aparencia" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs">
+            <i class="fa-solid fa-palette mr-1"></i> Aparência & Marca
+          </button>
+          <button type="button" onclick="switchAdminTab('licencas')" id="tab-licencas" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
+            <i class="fa-solid fa-users-gear mr-1"></i> Licenças & Workspaces
+          </button>
+          <button type="button" onclick="handleSignOut()" class="px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-extrabold text-xs" title="Sair">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ABA 1: TODOS OS RECURSOS DO APP (ALVOS MIP, NDE, AMOSTRAGEM & MÓDULOS DO APK) -->
+    <main id="view-recursos" class="max-w-7xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Alvos MIP, Nível de Atenção e NDE -->
+        <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-black text-base text-slate-900">
+                <i class="fa-solid fa-bug-slash text-emerald-700 mr-1.5"></i> Pragas, Doenças, Atenção (%) e NDE (%)
+              </h2>
+              <p class="text-xs text-slate-500">Define os alvos e limiares enviados para o aplicativo de coleta</p>
+            </div>
+            <button type="button" onclick="resetDefaultTargetsEditor()" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold">
+              Restaurar Padrão Café
+            </button>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+            <input type="text" id="new-target-name" placeholder="Nome (Ex: Cigarrinha)" class="sm:col-span-2 p-2 rounded-xl border border-slate-300 bg-white font-bold" />
+            <select id="new-target-group" class="p-2 rounded-xl border border-slate-300 bg-white font-bold">
+              <option value="folhas">Folhas</option>
+              <option value="frutos">Frutos</option>
+              <option value="ramos">Ramos</option>
+            </select>
+            <input type="number" step="0.1" id="new-target-warn" placeholder="Atenção %" value="5" class="p-2 rounded-xl border border-slate-300 bg-white font-mono font-bold" />
+            <div class="flex gap-1">
+              <input type="number" step="0.1" id="new-target-nde" placeholder="NDE %" value="10" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-mono font-bold" />
+              <button type="button" onclick="addCustomTargetToEditor()" class="px-3 rounded-xl bg-emerald-700 text-white font-black">+</button>
+            </div>
+          </div>
+
+          <div id="editor-targets-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- Amostragem Padrão & Módulos do Aplicativo -->
+        <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
+          <h2 class="font-black text-base text-slate-900">
+            <i class="fa-solid fa-toggle-on text-sky-700 mr-1.5"></i> Amostragem & Módulos Habilitados no App
+          </h2>
+
+          <div class="grid grid-cols-3 gap-2.5 text-xs">
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Folhas / Ponto</label>
+              <input type="number" id="cfg-sample-leaves" value="20" min="1" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Frutos / Ponto</label>
+              <input type="number" id="cfg-sample-fruits" value="20" min="1" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Ramos / Ponto</label>
+              <input type="number" id="cfg-sample-branches" value="10" min="1" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold" />
+            </div>
+          </div>
+
+          <div class="space-y-2 text-xs pt-2 border-t border-slate-200">
+            <p class="font-extrabold text-slate-700 uppercase">Funcionalidades Ativas no App de Campo</p>
+            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="cfg-mod-traps" checked /> Armadilhas de Etanol (Broca-do-café)
+            </label>
+            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="cfg-mod-plots" checked /> Cadastro e Edição de Talhões
+            </label>
+            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="cfg-allow-kml" checked /> Importação de Polígonos (.KML)
+            </label>
+            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="cfg-allow-pdf" checked /> Geração de Relatório PDF no App
+            </label>
+            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="cfg-mod-gps-lock" checked /> Exigir GPS Ativo para Salvar Ponto
+            </label>
+            <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="cfg-mod-ai-advice" checked /> Recomendações Agronômicas Automáticas
+            </label>
+          </div>
+
+          <div class="space-y-2.5 text-xs pt-2 border-t border-slate-200">
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Comunicado / Banner no Topo do App</label>
+              <input type="text" id="cfg-banner" placeholder="Ex: Atenção: início do monitoramento de broca" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Novo Usuário</label>
+                <select id="cfg-new-mode" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50 font-bold">
+                  <option value="trial">Trial</option>
+                  <option value="pending">Pendente</option>
+                  <option value="active">Ativo</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Dias Trial</label>
+                <input type="number" id="cfg-trial-days" value="7" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">WhatsApp Suporte</label>
+                <input type="text" id="cfg-whatsapp" placeholder="5534999999999" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50 font-mono" />
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="saveFullAdminConfig()" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm shadow">
+            <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Publicar Recursos no App
+          </button>
+        </section>
+      </div>
+    </main>
+
+    <!-- ABA 2: O QUE VAI PARA O ADMINISTRADOR DA FAZENDA (PERMISSÕES & RECURSOS DO GESTOR DA FAZENDA) -->
+    <main id="view-fazenda" class="hidden max-w-7xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
+          <div>
+            <h2 class="font-black text-base text-slate-900">
+              <i class="fa-solid fa-tractor text-emerald-700 mr-1.5"></i> Recursos Disponibilizados ao Administrador da Fazenda
+            </h2>
+            <p class="text-xs text-slate-500">Controle exatamente o que o gestor/proprietário da fazenda recebe e pode operar no painel e no app</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="farm-perm-realtime-map" checked class="mt-0.5" />
+              <div>
+                <p class="font-extrabold text-slate-900">Mapa Georreferenciado & Satélite</p>
+                <p class="text-[11px] text-slate-500">Visualização de talhões, pontos amostrais e armadilhas no mapa</p>
+              </div>
+            </label>
+
+            <label class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="farm-perm-nde-charts" checked class="mt-0.5" />
+              <div>
+                <p class="font-extrabold text-slate-900">Gráficos de Incidência vs. NDE</p>
+                <p class="text-[11px] text-slate-500">Comparativo automático por talhão, estádio e período</p>
+              </div>
+            </label>
+
+            <label class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="farm-perm-pdf-reports" checked class="mt-0.5" />
+              <div>
+                <p class="font-extrabold text-slate-900">Relatórios PDF Executivos</p>
+                <p class="text-[11px] text-slate-500">Emissão e impressão de laudos técnicos da fazenda</p>
+              </div>
+            </label>
+
+            <label class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="farm-perm-edit-thresholds" class="mt-0.5" />
+              <div>
+                <p class="font-extrabold text-slate-900">Ajustar NDE Local da Fazenda</p>
+                <p class="text-[11px] text-slate-500">Permite ao admin da fazenda alterar limiares do próprio workspace</p>
+              </div>
+            </label>
+
+            <label class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="farm-perm-manage-plots" checked class="mt-0.5" />
+              <div>
+                <p class="font-extrabold text-slate-900">Gerenciar Talhões & KML</p>
+                <p class="text-[11px] text-slate-500">Criar, editar e importar polígonos dos talhões da propriedade</p>
+              </div>
+            </label>
+
+            <label class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="farm-perm-manage-team" checked class="mt-0.5" />
+              <div>
+                <p class="font-extrabold text-slate-900">Gerenciar Técnicos de Campo</p>
+                <p class="text-[11px] text-slate-500">Vincular monitores/pragueiros ao workspace da fazenda</p>
+              </div>
+            </label>
+
+            <label class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="farm-perm-export-data" checked class="mt-0.5" />
+              <div>
+                <p class="font-extrabold text-slate-900">Exportar Backup JSON / Histórico</p>
+                <p class="text-[11px] text-slate-500">Download completo das vistorias e leituras de armadilhas</p>
+              </div>
+            </label>
+
+            <label class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" id="farm-perm-delete-records" class="mt-0.5" />
+              <div>
+                <p class="font-extrabold text-slate-900">Excluir Registros de Vistoria</p>
+                <p class="text-[11px] text-slate-500">Permite apagar pontos lançados pelos técnicos no campo</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-200">
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Limite de Talhões por Fazenda</label>
+              <input type="number" id="farm-limit-plots" value="50" min="1" class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Limite de Técnicos por Fazenda</label>
+              <input type="number" id="farm-limit-techs" value="10" min="1" class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono font-bold" />
+            </div>
+          </div>
+
+          <button type="button" onclick="saveFullAdminConfig()" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm shadow">
+            <i class="fa-solid fa-paper-plane mr-1.5"></i> Enviar Pacote de Recursos ao Admin da Fazenda
+          </button>
+        </section>
+
+        <!-- Resumo Estruturado do Pacote Enviado ao Admin da Fazenda -->
+        <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-300 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-sm text-slate-900">Resumo do Pacote Ativo (RTDB)</h3>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-mono font-bold">cropcoffe/remote_config</span>
+          </div>
+          <p class="text-xs text-slate-500">Estrutura exata sincronizada em tempo real para o aplicativo e o painel do administrador da fazenda:</p>
+          <pre id="farm-package-summary" class="p-3.5 rounded-2xl bg-slate-950 text-emerald-300 text-[11px] font-mono overflow-x-auto max-h-96 leading-relaxed"></pre>
+        </section>
+      </div>
+    </main>
+
+    <!-- ABA 3: APARÊNCIA & MARCA DO APP -->
+    <main id="view-aparencia" class="hidden max-w-7xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
+          <h2 class="font-black text-base text-slate-900">
+            <i class="fa-solid fa-palette text-emerald-700 mr-1.5"></i> Identidade Visual, Cores & Layout do App
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Nome do Aplicativo</label>
+              <input type="text" id="cfg-app-name" placeholder="CropCoffe MIP" oninput="updateAppearancePreview()"
+                class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold" />
+            </div>
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Subtítulo / Marca</label>
+              <input type="text" id="cfg-app-subtitle" placeholder="Ex: Monitoramento Agronômico" oninput="updateAppearancePreview()"
+                class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-slate-600 uppercase mb-1">URL da Logomarca</label>
+            <input type="url" id="cfg-logo-url" placeholder="https://exemplo.com/logo.png" oninput="updateAppearancePreview()"
+              class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Tema Predefinido</label>
+              <select id="cfg-theme" onchange="onPresetThemeSelect()" class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold">
+                <option value="emerald">Verde Cafezal</option>
+                <option value="coffee">Café Torrado & Âmbar</option>
+                <option value="ocean">Azul Agritech</option>
+                <option value="slate">Grafite Corporativo</option>
+                <option value="dark">Modo Escuro</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Raio da Borda dos Cards</label>
+              <select id="cfg-radius" onchange="updateAppearancePreview()" class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold">
+                <option value="0.375rem">Técnico (6px)</option>
+                <option value="1rem" selected>Moderado (16px)</option>
+                <option value="1.5rem">Arredondado (24px)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 text-xs">
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Cor Primária</label>
+              <input type="color" id="cfg-primary-color" value="#047857" oninput="updateAppearancePreview()" class="w-full h-10 p-1 rounded-xl border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Cor do Cabeçalho</label>
+              <input type="color" id="cfg-header-color" value="#022c22" oninput="updateAppearancePreview()" class="w-full h-10 p-1 rounded-xl border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block font-extrabold text-slate-600 uppercase mb-1">Cor de Fundo</label>
+              <input type="color" id="cfg-bg-color" value="#f1f5f9" oninput="updateAppearancePreview()" class="w-full h-10 p-1 rounded-xl border border-slate-300 bg-white" />
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="cfg-compact-mode" onchange="updateAppearancePreview()" class="w-4 h-4 rounded" />
+            Modo Compacto no Celular
+          </label>
+
+          <button type="button" onclick="saveFullAdminConfig()" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm shadow">
+            <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Salvar Aparência & Aplicar em Tempo Real
+          </button>
+        </section>
+
+        <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-300 p-5 space-y-3">
+          <p class="text-xs font-black uppercase text-slate-500">Prévia ao Vivo no Smartphone</p>
+          <div id="phone-preview-shell" class="max-w-xs mx-auto overflow-hidden border border-slate-300 shadow-lg" style="background:#f1f5f9; border-radius:1rem;">
+            <div id="preview-header" class="px-3.5 py-2.5 text-white flex items-center gap-2.5" style="background:#022c22;">
+              <div id="preview-logo" class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm overflow-hidden" style="background:#047857;">
+                <i class="fa-solid fa-leaf"></i>
+              </div>
+              <div>
+                <p id="preview-title" class="text-xs font-black leading-tight">CropCoffe MIP</p>
+                <p id="preview-sub" class="text-[10px] text-white/75">fazenda-principal</p>
+              </div>
+            </div>
+            <div class="p-3 space-y-2">
+              <div id="preview-card" class="bg-white p-2.5 border border-slate-200" style="border-radius:1rem;">
+                <p class="text-[11px] font-bold text-slate-800">Talhão 01 • Coleta MIP</p>
+                <p class="text-[10px] text-slate-500">Alvos, NDE e GPS sincronizados</p>
+              </div>
+              <button type="button" id="preview-btn" class="w-full py-2 text-white text-[11px] font-extrabold" style="background:#047857; border-radius:0.75rem;">
+                Salvar Ponto & Sincronizar
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ABA 4: LICENÇAS, PAPÉIS (ADMIN FAZENDA vs TÉCNICO) & WORKSPACES -->
+    <main id="view-licencas" class="hidden max-w-7xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
+      <div class="bg-white rounded-2xl border border-slate-300 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-black text-base text-slate-900">
+              <i class="fa-solid fa-key text-amber-600 mr-1.5"></i> Usuários, Administradores de Fazenda & Workspaces
+            </h2>
+            <p class="text-xs text-slate-500">Defina o workspace (`farmId`), o papel (`admin_fazenda` ou `tecnico`) e libere/bloqueie o acesso</p>
+          </div>
+        </div>
+        <div id="admin-licenses-list" class="space-y-2.5 text-xs"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Firebase Modular SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      sendPasswordResetEmail,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, onValue, set, update, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDtXA-eepRhxPxwgyywPQqBrXS5fp4_Kbw",
+      authDomain: "cropcoffe-d669b.firebaseapp.com",
+      databaseURL: "https://cropcoffe-d669b-default-rtdb.firebaseio.com",
+      projectId: "cropcoffe-d669b",
+      storageBucket: "cropcoffe-d669b.firebasestorage.app",
+      messagingSenderId: "960860932286",
+      appId: "1:960860932286:web:809c4b19edec0171c8f6ef"
+    };
+
+    const ADMIN_EMAILS = ['cleubermachado1985@gmail.com'];
+    const DEFAULT_TARGETS = [
+      { id: 'bicho_mineiro', name: 'Bicho-mineiro', group: 'folhas', warnPct: 10, ndePct: 20, subItems: [{ id: 'larvaAlive', label: 'Folhas minadas', mode: 'pct_live' }] },
+      { id: 'broca_cafe', name: 'Broca-do-café', group: 'frutos', warnPct: 1.5, ndePct: 3, subItems: [{ id: 'alive', label: 'Frutos broqueados', mode: 'pct_live' }] },
+      { id: 'ferrugem', name: 'Ferrugem', group: 'folhas', warnPct: 2.5, ndePct: 5, subItems: [{ id: 'lesoes', label: 'Folhas c/ pústulas', mode: 'pct_live' }] },
+      { id: 'cercospora_folha', name: 'Cercosporiose', group: 'folhas', warnPct: 5, ndePct: 10, subItems: [{ id: 'manchas', label: 'Folhas lesionadas', mode: 'pct_live' }] },
+      { id: 'acaro_vermelho', name: 'Ácaro-vermelho', group: 'folhas', warnPct: 5, ndePct: 10, subItems: [{ id: 'ativos', label: 'Folhas atacadas', mode: 'pct_live' }] },
+      { id: 'cochonilha_roseta', name: 'Cochonilha', group: 'frutos', warnPct: 5, ndePct: 10, subItems: [{ id: 'rosetas', label: 'Rosetas atacadas', mode: 'pct_live' }] },
+      { id: 'phoma', name: 'Phoma', group: 'ramos', warnPct: 5, ndePct: 10, subItems: [{ id: 'ponteiros', label: 'Ponteiros atacados', mode: 'pct_live' }] }
+    ];
+
+    const PRESET_COLORS = {
+      emerald: { primary: '#047857', header: '#022c22', bg: '#f1f5f9' },
+      coffee:  { primary: '#92400e', header: '#271308', bg: '#faf6f2' },
+      ocean:   { primary: '#0369a1', header: '#082f49', bg: '#f0f7ff' },
+      slate:   { primary: '#334155', header: '#0f172a', bg: '#f1f5f9' },
+      dark:    { primary: '#10b981', header: '#090d16', bg: '#0f172a' }
+    };
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const rtdb = getDatabase(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+    let authMode = 'login';
+    let editorTargets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
+    let unsubAllLic = null, unsubRcfg = null;
+
+    function escapeHTML(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function detachAll() {
+      [unsubAllLic, unsubRcfg].forEach((fn) => { if (typeof fn === 'function') { try { fn(); } catch (e) {} } });
+      unsubAllLic = unsubRcfg = null;
+    }
+
+    window.setAuthMode = (mode) => {
+      authMode = mode;
+      document.getElementById('auth-feedback').classList.add('hidden');
+      const isReset = mode === 'reset';
+      document.getElementById('auth-pass-wrap').classList.toggle('hidden', isReset);
+      document.getElementById('auth-pass').required = !isReset;
+      document.getElementById('auth-to-login').classList.toggle('hidden', !isReset);
+      document.getElementById('auth-submit-btn').textContent = isReset ? 'Enviar Link de Redefinição' : 'Entrar no Console Admin';
+    };
+
+    window.handleAuthSubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-pass').value;
+      const fb = document.getElementById('auth-feedback');
+      fb.classList.add('hidden');
+      try {
+        if (authMode === 'reset') {
+          await sendPasswordResetEmail(auth, email);
+          fb.textContent = 'E-mail de redefinição enviado!';
+          fb.className = 'p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold';
+          fb.classList.remove('hidden');
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+        }
+      } catch (err) {
+        fb.textContent = err.message;
+        fb.className = 'p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold';
+        fb.classList.remove('hidden');
+      }
+    };
+
+    window.handleGoogleSignIn = async () => {
+      const fb = document.getElementById('auth-feedback');
+      const btn = document.getElementById('google-signin-btn');
+      fb.classList.add('hidden');
+      if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        if (err.code !== 'auth/popup-closed-by-user') {
+          fb.textContent = 'Erro ao entrar com Google: ' + (err.message || err.code);
+          fb.className = 'p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold';
+          fb.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+      }
+    };
+
+    window.handleSignOut = async () => { detachAll(); await signOut(auth); };
+
+    window.switchAdminTab = (tab) => {
+      ['recursos', 'fazenda', 'aparencia', 'licencas'].forEach((k) => {
+        document.getElementById(`view-${k}`).classList.toggle('hidden', k !== tab);
+        const btn = document.getElementById(`tab-${k}`);
+        if (btn && k !== 'licencas') {
+          btn.className = k === tab
+            ? 'px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs'
+            : 'px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs';
+        }
+      });
+    };
+
+    function renderEditorTargets() {
+      const box = document.getElementById('editor-targets-list');
+      box.innerHTML = editorTargets.map((t, idx) => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <p class="font-black text-slate-900">${escapeHTML(t.name)} <span class="text-slate-400 font-normal">(${escapeHTML(t.group)})</span></p>
+            <p class="text-[11px] text-slate-500">Atenção: <strong>${t.warnPct}%</strong> • NDE: <strong>${t.ndePct}%</strong></p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input type="number" step="0.1" value="${t.warnPct}" onchange="editorTargets[${idx}].warnPct = Number(this.value) || 0; renderEditorTargets();"
+              class="w-16 p-1.5 rounded-lg border border-slate-300 bg-white font-mono font-bold text-center" title="Atenção %" />
+            <input type="number" step="0.1" value="${t.ndePct}" onchange="editorTargets[${idx}].ndePct = Number(this.value) || 0; renderEditorTargets();"
+              class="w-16 p-1.5 rounded-lg border border-slate-300 bg-white font-mono font-bold text-center" title="NDE %" />
+            <button type="button" onclick="editorTargets.splice(${idx}, 1); renderEditorTargets();"
+              class="px-2 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.addCustomTargetToEditor = () => {
+      const name = document.getElementById('new-target-name').value.trim();
+      if (!name) return alert('Informe o nome da praga ou doença.');
+      const group = document.getElementById('new-target-group').value;
+      const warnPct = Number(document.getElementById('new-target-warn').value) || 5;
+      const ndePct = Number(document.getElementById('new-target-nde').value) || 10;
+      const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString().slice(-4);
+      editorTargets.push({
+        id, name, group, warnPct, ndePct,
+        subItems: [{ id: 'count', label: 'Ocorrências', mode: 'pct_live' }]
+      });
+      document.getElementById('new-target-name').value = '';
+      renderEditorTargets();
+    };
+
+    window.resetDefaultTargetsEditor = () => {
+      editorTargets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
+      renderEditorTargets();
+    };
+
+    window.onPresetThemeSelect = () => {
+      const p = PRESET_COLORS[document.getElementById('cfg-theme').value] || PRESET_COLORS.emerald;
+      document.getElementById('cfg-primary-color').value = p.primary;
+      document.getElementById('cfg-header-color').value = p.header;
+      document.getElementById('cfg-bg-color').value = p.bg;
+      updateAppearancePreview();
+    };
+
+    window.updateAppearancePreview = () => {
+      const appName = document.getElementById('cfg-app-name').value.trim() || 'CropCoffe MIP';
+      const appSub = document.getElementById('cfg-app-subtitle').value.trim() || 'fazenda-principal';
+      const logoUrl = document.getElementById('cfg-logo-url').value.trim();
+      const theme = document.getElementById('cfg-theme').value;
+      const radius = document.getElementById('cfg-radius').value;
+      const primary = document.getElementById('cfg-primary-color').value;
+      const header = document.getElementById('cfg-header-color').value;
+      const bg = document.getElementById('cfg-bg-color').value;
+
+      const shell = document.getElementById('phone-preview-shell');
+      shell.style.background = bg;
+      shell.style.borderRadius = radius;
+      document.getElementById('preview-header').style.background = header;
+      document.getElementById('preview-btn').style.background = primary;
+      document.getElementById('preview-btn').style.borderRadius = radius;
+      document.getElementById('preview-card').style.borderRadius = radius;
+      document.getElementById('preview-card').style.background = theme === 'dark' ? '#1e293b' : '#ffffff';
+      document.getElementById('preview-card').style.color = theme === 'dark' ? '#f8fafc' : '#0f172a';
+      document.getElementById('preview-title').textContent = appName;
+      document.getElementById('preview-sub').textContent = appSub;
+
+      const logoBox = document.getElementById('preview-logo');
+      logoBox.style.background = primary;
+      logoBox.innerHTML = logoUrl
+        ? `<img src="${escapeHTML(logoUrl)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />`
+        : '<i class="fa-solid fa-leaf"></i>';
+    };
+
+    function buildConfigPayload() {
+      const thresholds = {};
+      editorTargets.forEach((t) => {
+        thresholds[t.id] = { warnPct: Number(t.warnPct) || 0, ndePct: Number(t.ndePct) || 0 };
+      });
+
+      return {
+        newUserMode: document.getElementById('cfg-new-mode').value,
+        trialDays: Number(document.getElementById('cfg-trial-days').value) || 7,
+        supportWhatsapp: document.getElementById('cfg-whatsapp').value.trim(),
+        bannerNotice: document.getElementById('cfg-banner').value.trim(),
+        allowPdf: document.getElementById('cfg-allow-pdf').checked,
+        allowKml: document.getElementById('cfg-allow-kml').checked,
+        modules: {
+          traps: document.getElementById('cfg-mod-traps').checked,
+          plots: document.getElementById('cfg-mod-plots').checked,
+          requireGpsLock: document.getElementById('cfg-mod-gps-lock').checked,
+          aiAdvice: document.getElementById('cfg-mod-ai-advice').checked
+        },
+        sampleDefaults: {
+          leaves: Number(document.getElementById('cfg-sample-leaves').value) || 20,
+          fruits: Number(document.getElementById('cfg-sample-fruits').value) || 20,
+          branches: Number(document.getElementById('cfg-sample-branches').value) || 10
+        },
+        farmAdminPackage: {
+          realtimeMap: document.getElementById('farm-perm-realtime-map').checked,
+          ndeCharts: document.getElementById('farm-perm-nde-charts').checked,
+          pdfReports: document.getElementById('farm-perm-pdf-reports').checked,
+          editLocalThresholds: document.getElementById('farm-perm-edit-thresholds').checked,
+          managePlots: document.getElementById('farm-perm-manage-plots').checked,
+          manageTeam: document.getElementById('farm-perm-manage-team').checked,
+          exportData: document.getElementById('farm-perm-export-data').checked,
+          deleteRecords: document.getElementById('farm-perm-delete-records').checked,
+          maxPlots: Number(document.getElementById('farm-limit-plots').value) || 50,
+          maxTechnicians: Number(document.getElementById('farm-limit-techs').value) || 10
+        },
+        customTargets: editorTargets,
+        thresholds,
+        appearance: {
+          appName: document.getElementById('cfg-app-name').value.trim() || 'CropCoffe MIP',
+          appSubtitle: document.getElementById('cfg-app-subtitle').value.trim(),
+          logoUrl: document.getElementById('cfg-logo-url').value.trim(),
+          theme: document.getElementById('cfg-theme').value,
+          primaryColor: document.getElementById('cfg-primary-color').value,
+          headerColor: document.getElementById('cfg-header-color').value,
+          bgColor: document.getElementById('cfg-bg-color').value,
+          borderRadius: document.getElementById('cfg-radius').value,
+          compactMode: document.getElementById('cfg-compact-mode').checked
+        },
+        updatedAt: Date.now()
+      };
+    }
+
+    window.saveFullAdminConfig = async () => {
+      const cfg = buildConfigPayload();
+      await update(ref(rtdb, 'cropcoffe/remote_config'), cfg);
+      document.getElementById('farm-package-summary').textContent = JSON.stringify(cfg, null, 2);
+      alert('Configurações administrativas e pacote da fazenda salvos e sincronizados em tempo real!');
+    };
+
+    window.updateClientLicense = async (uid, status) => {
+      const farmId = document.getElementById(`lic-ws-${uid}`)?.value.trim() || 'fazenda-principal';
+      const role = document.getElementById(`lic-role-${uid}`)?.value || 'admin_fazenda';
+      await update(ref(rtdb, `cropcoffe/licencas/${uid}`), { status, farmId, role });
+    };
+
+    function initAdmin() {
+      renderEditorTargets();
+
+      unsubRcfg = onValue(ref(rtdb, 'cropcoffe/remote_config'), (snap) => {
+        if (!snap.exists()) {
+          document.getElementById('farm-package-summary').textContent = JSON.stringify(buildConfigPayload(), null, 2);
+          return;
+        }
+        const c = snap.val();
+        if (Array.isArray(c.customTargets) && c.customTargets.length) {
+          editorTargets = c.customTargets;
+          renderEditorTargets();
+        }
+        document.getElementById('cfg-new-mode').value = c.newUserMode || 'trial';
+        document.getElementById('cfg-trial-days').value = c.trialDays ?? 7;
+        document.getElementById('cfg-whatsapp').value = c.supportWhatsapp || '';
+        document.getElementById('cfg-banner').value = c.bannerNotice || '';
+        document.getElementById('cfg-allow-pdf').checked = c.allowPdf !== false;
+        document.getElementById('cfg-allow-kml').checked = c.allowKml !== false;
+        document.getElementById('cfg-mod-traps').checked = c.modules?.traps !== false;
+        document.getElementById('cfg-mod-plots').checked = c.modules?.plots !== false;
+        document.getElementById('cfg-mod-gps-lock').checked = c.modules?.requireGpsLock !== false;
+        document.getElementById('cfg-mod-ai-advice').checked = c.modules?.aiAdvice !== false;
+        document.getElementById('cfg-sample-leaves').value = c.sampleDefaults?.leaves ?? 20;
+        document.getElementById('cfg-sample-fruits').value = c.sampleDefaults?.fruits ?? 20;
+        document.getElementById('cfg-sample-branches').value = c.sampleDefaults?.branches ?? 10;
+
+        if (c.farmAdminPackage) {
+          document.getElementById('farm-perm-realtime-map').checked = c.farmAdminPackage.realtimeMap !== false;
+          document.getElementById('farm-perm-nde-charts').checked = c.farmAdminPackage.ndeCharts !== false;
+          document.getElementById('farm-perm-pdf-reports').checked = c.farmAdminPackage.pdfReports !== false;
+          document.getElementById('farm-perm-edit-thresholds').checked = c.farmAdminPackage.editLocalThresholds === true;
+          document.getElementById('farm-perm-manage-plots').checked = c.farmAdminPackage.managePlots !== false;
+          document.getElementById('farm-perm-manage-team').checked = c.farmAdminPackage.manageTeam !== false;
+          document.getElementById('farm-perm-export-data').checked = c.farmAdminPackage.exportData !== false;
+          document.getElementById('farm-perm-delete-records').checked = c.farmAdminPackage.deleteRecords === true;
+          document.getElementById('farm-limit-plots').value = c.farmAdminPackage.maxPlots ?? 50;
+          document.getElementById('farm-limit-techs').value = c.farmAdminPackage.maxTechnicians ?? 10;
+        }
+
+        if (c.appearance) {
+          document.getElementById('cfg-app-name').value = c.appearance.appName || 'CropCoffe MIP';
+          document.getElementById('cfg-app-subtitle').value = c.appearance.appSubtitle || '';
+          document.getElementById('cfg-logo-url').value = c.appearance.logoUrl || '';
+          document.getElementById('cfg-theme').value = c.appearance.theme || 'emerald';
+          document.getElementById('cfg-primary-color').value = c.appearance.primaryColor || '#047857';
+          document.getElementById('cfg-header-color').value = c.appearance.headerColor || '#022c22';
+          document.getElementById('cfg-bg-color').value = c.appearance.bgColor || '#f1f5f9';
+          document.getElementById('cfg-radius').value = c.appearance.borderRadius || '1rem';
+          document.getElementById('cfg-compact-mode').checked = c.appearance.compactMode === true;
+          updateAppearancePreview();
+        }
+
+        document.getElementById('farm-package-summary').textContent = JSON.stringify(c, null, 2);
+      });
+
+      unsubAllLic = onValue(ref(rtdb, 'cropcoffe/licencas'), (snap) => {
+        const listEl = document.getElementById('admin-licenses-list');
+        if (!snap.exists()) { listEl.innerHTML = '<p class="text-slate-500 italic">Nenhum usuário cadastrado.</p>'; return; }
+        const entries = Object.entries(snap.val());
+
+        listEl.innerHTML = entries.map(([uid, l]) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-extrabold text-slate-900">${escapeHTML(l.email || uid)}</p>
+              <p class="text-[11px] text-slate-500">Status: <strong>${escapeHTML(l.status)}</strong> • Papel: <strong>${escapeHTML(l.role || 'admin_fazenda')}</strong> • UID: <span class="font-mono">${escapeHTML(uid)}</span></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select id="lic-role-${escapeHTML(uid)}" class="px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-[11px]">
+                <option value="admin_fazenda" ${(l.role || 'admin_fazenda') === 'admin_fazenda' ? 'selected' : ''}>Admin da Fazenda</option>
+                <option value="tecnico" ${l.role === 'tecnico' ? 'selected' : ''}>Técnico de Campo</option>
+              </select>
+              <input type="text" id="lic-ws-${escapeHTML(uid)}" value="${escapeHTML(l.farmId || 'fazenda-principal')}" placeholder="workspace"
+                class="w-36 px-2 py-1 rounded-lg border border-slate-300 bg-white font-mono text-[11px]" />
+              <button onclick="updateClientLicense('${escapeHTML(uid)}', 'active')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">Liberar</button>
+              <button onclick="updateClientLicense('${escapeHTML(uid)}', 'blocked')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold">Bloquear</button>
+            </div>
+          </div>
+        `).join('');
+      });
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        detachAll();
+        document.getElementById('admin-console').classList.add('hidden');
+        document.getElementById('unauthorized-screen').classList.add('hidden');
+        document.getElementById('login-screen').classList.remove('hidden');
+        return;
+      }
+
+      document.getElementById('login-screen').classList.add('hidden');
+      const isAdmin = ADMIN_EMAILS.includes((user.email || '').toLowerCase());
+
+      if (!isAdmin) {
+        document.getElementById('admin-console').classList.add('hidden');
+        document.getElementById('unauthorized-screen').classList.remove('hidden');
+        document.getElementById('unauth-email').textContent = `Conta conectada: ${user.email || user.uid}`;
+        return;
+      }
+
+      document.getElementById('unauthorized-screen').classList.add('hidden');
+      document.getElementById('admin-console').classList.remove('hidden');
+      document.getElementById('admin-user-label').textContent = `Conectado como ${user.email}`;
+      initAdmin();
+    });
+  </script>
+</body>
+</html>
