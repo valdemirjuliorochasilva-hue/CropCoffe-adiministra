@@ -11,9 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
 
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
   <style>
     body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; }
     .font-mono { font-family: 'JetBrains Mono', monospace; }
+    #admin-mip-map { height: 420px; width: 100%; border-radius: 0.75rem; z-index: 1; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -116,6 +120,9 @@
           </button>
           <button type="button" onclick="switchAdminTab('aparencia')" id="tab-aparencia" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs">
             <i class="fa-solid fa-palette mr-1"></i> Aparência & Marca
+          </button>
+          <button type="button" onclick="switchAdminTab('relatorios')" id="tab-relatorios" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs">
+            <i class="fa-solid fa-file-lines mr-1"></i> Relatórios Gerados
           </button>
           <button type="button" onclick="switchAdminTab('licencas')" id="tab-licencas" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
             <i class="fa-solid fa-users-gear mr-1"></i> Licenças & Fazendas
@@ -610,6 +617,81 @@
         <div id="admin-licenses-list" class="space-y-2.5 text-xs pt-2 border-t border-slate-200"></div>
       </div>
     </main>
+
+    <!-- ABA 6: VISUALIZAÇÃO DE RELATÓRIOS GERADOS POR FAZENDA -->
+    <main id="view-relatorios" class="hidden max-w-7xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
+      <div class="bg-white rounded-2xl border border-slate-300 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-black text-base text-slate-900">
+              <i class="fa-solid fa-file-contract text-emerald-700 mr-1.5"></i> Visualizador de Relatórios MIP por Fazenda
+            </h2>
+            <p class="text-xs text-slate-500">Selecione a fazenda, o talhão ou o histórico de relatórios enviados pelo app de campo</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="rep-farm-select" onchange="loadFarmReportData()" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-800">
+              <option value="fazenda-principal">fazenda-principal</option>
+            </select>
+            <select id="rep-plot-select" onchange="renderSelectedFarmReport()" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-800">
+              <option value="all">Todos os Talhões</option>
+            </select>
+            <input type="date" id="rep-date-from" onchange="renderSelectedFarmReport()" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs" />
+            <input type="date" id="rep-date-to" onchange="renderSelectedFarmReport()" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs" />
+            <button type="button" onclick="printAdminReportPreview()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold">
+              <i class="fa-solid fa-print mr-1"></i> Imprimir / Salvar PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Histórico de Relatórios Salvos (se houver nó reports no banco) -->
+        <div id="rep-saved-history-wrap" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+          <p class="font-black text-slate-700 uppercase">Relatórios Registrados / Enviados pelo App nesta Fazenda:</p>
+          <div id="rep-saved-history-list" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- Mapa Georreferenciado (Talhões, Pontos, Armadilhas & Mapa de Calor) -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-black text-sm text-slate-900">
+                <i class="fa-solid fa-map-location-dot text-emerald-700 mr-1.5"></i> Mapa da Fazenda: Pontos Amostrais & Mapa de Calor
+              </h3>
+              <p class="text-[11px] text-slate-500">Alterne entre Satélite/Ruas, filtre o alvo do mapa de calor e visualize a intensidade de infestação</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select id="map-heat-target" onchange="renderAdminMap()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-[11px]">
+                <option value="all">Calor: Todos os Alvos (Geral)</option>
+              </select>
+              <button type="button" id="btn-toggle-points" onclick="toggleMapLayer('points')" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 text-white font-extrabold text-[11px]">
+                <i class="fa-solid fa-location-dot mr-1"></i> Pontos: ON
+              </button>
+              <button type="button" id="btn-toggle-heat" onclick="toggleMapLayer('heat')" class="px-2.5 py-1.5 rounded-xl bg-amber-600 text-white font-extrabold text-[11px]">
+                <i class="fa-solid fa-fire mr-1"></i> Mapa de Calor: ON
+              </button>
+              <button type="button" id="btn-toggle-basemap" onclick="toggleAdminBaseMap()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-white font-extrabold text-[11px]">
+                <i class="fa-solid fa-satellite mr-1"></i> Satélite / Ruas
+              </button>
+            </div>
+          </div>
+          <div id="admin-mip-map" class="border border-slate-300 shadow-inner"></div>
+          <div id="admin-map-legend" class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+            <div class="flex flex-wrap items-center gap-3">
+              <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-600 mr-1"></span>Controlado</span>
+              <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 mr-1"></span>Atenção</span>
+              <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 mr-1"></span>Acima do NDE</span>
+              <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-600 mr-1"></span>Armadilha</span>
+            </div>
+            <span id="admin-map-coords-count" class="font-mono font-bold text-slate-700">0 pontos georreferenciados</span>
+          </div>
+        </div>
+
+        <!-- Prévia Completa do Laudo Técnico -->
+        <div id="admin-report-document" class="p-6 rounded-2xl border border-slate-300 bg-white shadow-sm space-y-5 text-xs">
+          <div class="text-center text-slate-400 py-8">Selecione uma fazenda para carregar os dados do relatório...</div>
+        </div>
+      </div>
+    </main>
   </div>
 
   <!-- Firebase Modular SDK -->
@@ -663,15 +745,15 @@
 
     let authMode = 'login';
     let editorTargets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
-    let unsubAllLic = null, unsubRcfg = null, unsubFarms = null, unsubMainAppFarms = null;
+    let unsubAllLic = null, unsubRcfg = null, unsubFarms = null, unsubMainAppFarms = null, unsubFarmReport = null;
 
     function escapeHTML(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function detachAll() {
-      [unsubAllLic, unsubRcfg, unsubFarms, unsubMainAppFarms].forEach((fn) => { if (typeof fn === 'function') { try { fn(); } catch (e) {} } });
-      unsubAllLic = unsubRcfg = unsubFarms = unsubMainAppFarms = null;
+      [unsubAllLic, unsubRcfg, unsubFarms, unsubMainAppFarms, unsubFarmReport].forEach((fn) => { if (typeof fn === 'function') { try { fn(); } catch (e) {} } });
+      unsubAllLic = unsubRcfg = unsubFarms = unsubMainAppFarms = unsubFarmReport = null;
     }
 
     window.setAuthMode = (mode) => {
@@ -727,7 +809,7 @@
     window.handleSignOut = async () => { detachAll(); await signOut(auth); };
 
     window.switchAdminTab = (tab) => {
-      ['recursos', 'regras', 'fazenda', 'aparencia', 'licencas'].forEach((k) => {
+      ['recursos', 'regras', 'fazenda', 'aparencia', 'relatorios', 'licencas'].forEach((k) => {
         document.getElementById(`view-${k}`).classList.toggle('hidden', k !== tab);
         const btn = document.getElementById(`tab-${k}`);
         if (btn && k !== 'licencas') {
@@ -736,6 +818,12 @@
             : 'px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs';
         }
       });
+      if (tab === 'relatorios') {
+        setTimeout(() => {
+          if (adminLeafletMap) adminLeafletMap.invalidateSize();
+          renderAdminMap();
+        }, 120);
+      }
     };
 
     window.addSubItemToTarget = (tIdx) => {
@@ -749,6 +837,7 @@
         step: target.step || 1
       });
       renderEditorTargets();
+      loadFarmReportData();
     };
 
     window.renderEditorTargets = () => {
@@ -982,9 +1071,581 @@
       if (!wsId || wsId === 'fazenda-principal') {
         return alert('O workspace padrão "fazenda-principal" não pode ser excluído.');
       }
-      if (!confirm(`Tem certeza que deseja excluir a fazenda "${wsId}"?`)) return;
-      await remove(ref(rtdb, `cropcoffe/farms/${wsId}`));
-      alert(`Fazenda "${wsId}" removida de cropcoffe/farms.`);
+      if (!confirm(`Tem certeza que deseja excluir definitivamente a fazenda "${wsId}"?`)) return;
+
+      try {
+        // 1. Remove o nó completo da fazenda em cropcoffe/farms/{wsId}
+        await remove(ref(rtdb, `cropcoffe/farms/${wsId}`));
+
+        // 2. Se existir no array de fazendas do app em fazenda-principal/data/appSettings/farms, remove também
+        if (Array.isArray(window.__latestMainFarms)) {
+          const filtered = window.__latestMainFarms.filter(
+            (f) => f && String(f.id || f.name) !== String(wsId)
+          );
+          if (filtered.length !== window.__latestMainFarms.length) {
+            await set(ref(rtdb, 'cropcoffe/fazenda-principal/data/appSettings/farms'), filtered);
+          }
+        }
+
+        // 3. Desvincula usuários que apontavam para essa fazenda excluída (volta para fazenda-principal)
+        if (Array.isArray(window.__latestLicensesEntries)) {
+          for (const [uid, lic] of window.__latestLicensesEntries) {
+            if (lic && lic.farmId === wsId) {
+              await update(ref(rtdb, `cropcoffe/licencas/${uid}`), { farmId: 'fazenda-principal' });
+            }
+          }
+        }
+
+        alert(`Fazenda "${wsId}" excluída com sucesso!`);
+      } catch (err) {
+        alert('Erro ao excluir fazenda: ' + (err.message || err));
+      }
+    };
+
+
+    let currentReportFarmData = null;
+    let currentReportFarmMeta = null;
+    let currentReportSavedList = [];
+
+    function syncReportFarmDropdown(combinedFarms) {
+      const sel = document.getElementById('rep-farm-select');
+      if (!sel) return;
+      const prev = sel.value || 'fazenda-principal';
+      const opts = Array.from(combinedFarms.values()).map(
+        (f) => `<option value="${escapeHTML(f.id)}">${escapeHTML(f.name)} (${escapeHTML(f.id)})</option>`
+      );
+      sel.innerHTML = opts.join('') || '<option value="fazenda-principal">fazenda-principal</option>';
+      if (Array.from(combinedFarms.keys()).includes(prev)) {
+        sel.value = prev;
+      }
+    }
+
+    window.loadFarmReportData = () => {
+      const farmId = document.getElementById('rep-farm-select')?.value || 'fazenda-principal';
+      if (typeof unsubFarmReport === 'function') {
+        try { unsubFarmReport(); } catch (e) {}
+        unsubFarmReport = null;
+      }
+
+      const dataPath = farmId === 'fazenda-principal'
+        ? 'cropcoffe/fazenda-principal'
+        : `cropcoffe/farms/${farmId}`;
+
+      unsubFarmReport = onValue(ref(rtdb, dataPath), (snap) => {
+        const val = snap.exists() ? snap.val() : {};
+        currentReportFarmMeta = val.meta || { name: farmId, farmId };
+        currentReportFarmData = val.data || val || {};
+        if (farmId === 'fazenda-principal') { window.__latestMainFarmData = currentReportFarmData; renderFarmsAndTechnicians(); }
+
+        const rawReports = val.reports || currentReportFarmData.reports || {};
+        currentReportSavedList = Array.isArray(rawReports)
+          ? rawReports.filter(Boolean)
+          : Object.entries(rawReports).map(([k, v]) => ({ id: k, ...v }));
+
+        const plots = Array.isArray(currentReportFarmData.plots)
+          ? currentReportFarmData.plots
+          : Object.values(currentReportFarmData.plots || {});
+
+        const plotSel = document.getElementById('rep-plot-select');
+        if (plotSel) {
+          plotSel.innerHTML = '<option value="all">Todos os Talhões</option>' +
+            plots.map((p) => `<option value="${escapeHTML(p.id || p.name)}">${escapeHTML(p.name || p.id)}</option>`).join('');
+        }
+
+        renderSavedReportsHistory();
+        renderSelectedFarmReport();
+      });
+    };
+
+    function renderSavedReportsHistory() {
+      const wrap = document.getElementById('rep-saved-history-wrap');
+      const list = document.getElementById('rep-saved-history-list');
+      if (!wrap || !list) return;
+
+      if (!currentReportSavedList.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      const sorted = [...currentReportSavedList].sort((a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0));
+      list.innerHTML = sorted.map((r, i) => {
+        const dt = r.createdAt || r.timestamp ? new Date(r.createdAt || r.timestamp).toLocaleString('pt-BR') : 'Data não informada';
+        return `
+          <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-extrabold text-slate-900">${escapeHTML(r.title || `Relatório #${sorted.length - i}`)}</p>
+              <p class="text-[11px] text-slate-500">${escapeHTML(dt)} ${r.author ? `• ${escapeHTML(r.author)}` : ''}</p>
+            </div>
+            <button type="button" onclick="openSavedReportSnapshot(${i})" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[11px]">
+              Abrir
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.openSavedReportSnapshot = (idx) => {
+      const sorted = [...currentReportSavedList].sort((a, b) => (b.createdAt || b.timestamp || 0) - (a.createdAt || a.timestamp || 0));
+      const rep = sorted[idx];
+      if (!rep) return;
+      renderAdminMap();
+      const box = document.getElementById('admin-report-document');
+      if (rep.html) {
+        box.innerHTML = rep.html;
+        return;
+      }
+      if (rep.summaryText || rep.recommendation) {
+        box.innerHTML = `
+          <div class="space-y-3">
+            <div class="border-b border-slate-200 pb-3">
+              <h3 class="text-base font-black text-slate-900">${escapeHTML(rep.title || 'Relatório Técnico MIP')}</h3>
+              <p class="text-[11px] text-slate-500">Emitido em: ${escapeHTML(new Date(rep.createdAt || Date.now()).toLocaleString('pt-BR'))}</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 whitespace-pre-line text-slate-800 leading-relaxed">
+              ${escapeHTML(rep.summaryText || rep.recommendation)}
+            </div>
+          </div>
+        `;
+      }
+    };
+
+
+    let adminLeafletMap = null;
+    let adminSatLayer = null;
+    let adminStreetLayer = null;
+    let adminIsSatellite = true;
+    let adminPolygonsLayer = null;
+    let adminPointsLayer = null;
+    let adminHeatLayer = null;
+    let showAdminPoints = true;
+    let showAdminHeat = true;
+
+    function syncMapHeatTargetSelect() {
+      const sel = document.getElementById('map-heat-target');
+      if (!sel) return;
+      const prev = sel.value || 'all';
+      sel.innerHTML = '<option value="all">Calor: Todos os Alvos (Geral)</option>' +
+        editorTargets.map((t) => `<option value="${escapeHTML(t.id)}">Calor: ${escapeHTML(t.name)}</option>`).join('');
+      if (prev === 'all' || editorTargets.some((t) => t.id === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function ensureAdminMap() {
+      const container = document.getElementById('admin-mip-map');
+      if (!container || typeof L === 'undefined') return null;
+      if (!adminLeafletMap) {
+        adminLeafletMap = L.map('admin-mip-map').setView([-19.000, -46.316], 14);
+        adminSatLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Esri Satellite'
+        });
+        adminStreetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: 'OpenStreetMap'
+        });
+        adminSatLayer.addTo(adminLeafletMap);
+        adminPolygonsLayer = L.layerGroup().addTo(adminLeafletMap);
+        adminPointsLayer = L.layerGroup().addTo(adminLeafletMap);
+      }
+      return adminLeafletMap;
+    }
+
+    window.toggleAdminBaseMap = () => {
+      const map = ensureAdminMap();
+      if (!map) return;
+      if (adminIsSatellite) {
+        map.removeLayer(adminSatLayer);
+        adminStreetLayer.addTo(map);
+      } else {
+        map.removeLayer(adminStreetLayer);
+        adminSatLayer.addTo(map);
+      }
+      adminIsSatellite = !adminIsSatellite;
+    };
+
+    window.toggleMapLayer = (layerType) => {
+      if (layerType === 'points') {
+        showAdminPoints = !showAdminPoints;
+        const btn = document.getElementById('btn-toggle-points');
+        if (btn) {
+          btn.innerHTML = `<i class="fa-solid fa-location-dot mr-1"></i> Pontos: ${showAdminPoints ? 'ON' : 'OFF'}`;
+          btn.className = showAdminPoints
+            ? 'px-2.5 py-1.5 rounded-xl bg-emerald-700 text-white font-extrabold text-[11px]'
+            : 'px-2.5 py-1.5 rounded-xl bg-slate-300 text-slate-700 font-extrabold text-[11px]';
+        }
+      } else if (layerType === 'heat') {
+        showAdminHeat = !showAdminHeat;
+        const btn = document.getElementById('btn-toggle-heat');
+        if (btn) {
+          btn.innerHTML = `<i class="fa-solid fa-fire mr-1"></i> Mapa de Calor: ${showAdminHeat ? 'ON' : 'OFF'}`;
+          btn.className = showAdminHeat
+            ? 'px-2.5 py-1.5 rounded-xl bg-amber-600 text-white font-extrabold text-[11px]'
+            : 'px-2.5 py-1.5 rounded-xl bg-slate-300 text-slate-700 font-extrabold text-[11px]';
+        }
+      }
+      renderAdminMap();
+    };
+
+    function extractLatLng(obj) {
+      if (!obj || typeof obj !== 'object') return null;
+      const lat = Number(obj.lat ?? obj.latitude ?? obj.coords?.lat ?? obj.coords?.latitude ?? obj.location?.lat);
+      const lng = Number(obj.lng ?? obj.lon ?? obj.longitude ?? obj.coords?.lng ?? obj.coords?.longitude ?? obj.location?.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return null;
+      return [lat, lng];
+    }
+
+    function computeScoutSeverity(scout, targetFilter) {
+      let maxRatio = 0;
+      let status = 'ok';
+      const details = [];
+
+      const targetsToCheck = targetFilter === 'all'
+        ? editorTargets
+        : editorTargets.filter((t) => t.id === targetFilter);
+
+      targetsToCheck.forEach((t) => {
+        const base = t.group === 'frutos'
+          ? Number(scout.fruitsSampled || scout.baseFruits || 20)
+          : t.group === 'ramos'
+            ? Number(scout.branchesSampled || scout.baseBranches || 10)
+            : Number(scout.leavesSampled || scout.baseLeaves || 20);
+
+        const entry = scout.counts?.[t.id] || scout.targets?.[t.id] || scout[t.id];
+        let affected = 0;
+        if (typeof entry === 'number') {
+          affected = entry;
+        } else if (entry && typeof entry === 'object') {
+          const firstSub = Array.isArray(t.subItems) && t.subItems[0] ? t.subItems[0].id : null;
+          if (firstSub && typeof entry[firstSub] === 'number') {
+            affected = entry[firstSub];
+          } else {
+            const vals = Object.values(entry).filter((v) => typeof v === 'number');
+            affected = vals.length ? vals[0] : 0;
+          }
+        }
+
+        const pct = base > 0 ? (affected / base) * 100 : 0;
+        const nde = Number(t.ndePct || 10);
+        const warn = Number(t.warnPct || 5);
+        const ratio = nde > 0 ? Math.min(1.5, pct / nde) : (pct > 0 ? 1 : 0);
+        if (ratio > maxRatio) maxRatio = ratio;
+
+        if (pct >= nde && pct > 0) status = 'nde';
+        else if (pct >= warn && pct > 0 && status !== 'nde') status = 'warn';
+
+        if (affected > 0 || targetFilter !== 'all') {
+          details.push(`${t.name}: ${pct.toFixed(1)}% (${affected}/${base})`);
+        }
+      });
+
+      const weight = Math.max(0.15, Math.min(1.0, maxRatio));
+      return { status, weight, details };
+    }
+
+    window.renderAdminMap = () => {
+      const map = ensureAdminMap();
+      if (!map) return;
+      syncMapHeatTargetSelect();
+
+      adminPolygonsLayer.clearLayers();
+      adminPointsLayer.clearLayers();
+      if (adminHeatLayer) {
+        map.removeLayer(adminHeatLayer);
+        adminHeatLayer = null;
+      }
+
+      const plotFilter = document.getElementById('rep-plot-select')?.value || 'all';
+      const fromVal = document.getElementById('rep-date-from')?.value || '';
+      const toVal = document.getElementById('rep-date-to')?.value || '';
+      const heatTarget = document.getElementById('map-heat-target')?.value || 'all';
+
+      const d = currentReportFarmData || {};
+      const plots = Array.isArray(d.plots) ? d.plots : Object.values(d.plots || {});
+      const allScouts = Array.isArray(d.scouts) ? d.scouts : Object.values(d.scouts || {});
+      const allTraps = Array.isArray(d.traps) ? d.traps : Object.values(d.traps || {});
+
+      const bounds = [];
+
+      // 1. Desenhar polígonos dos talhões (se houver coordenadas/polygon)
+      plots.forEach((p) => {
+        if (!p) return;
+        if (plotFilter !== 'all' && String(p.id || p.name) !== String(plotFilter)) return;
+        const rawCoords = p.polygon || p.coordinates || p.coords;
+        if (Array.isArray(rawCoords) && rawCoords.length >= 3) {
+          const latlngs = rawCoords
+            .map((pt) => Array.isArray(pt) ? [Number(pt[0]), Number(pt[1])] : extractLatLng(pt))
+            .filter((ll) => ll && Number.isFinite(ll[0]) && Number.isFinite(ll[1]));
+          if (latlngs.length >= 3) {
+            const poly = L.polygon(latlngs, {
+              color: '#10b981',
+              weight: 2,
+              fillColor: '#10b981',
+              fillOpacity: 0.14
+            }).bindPopup(`<strong>${escapeHTML(p.name || p.id)}</strong>${p.areaHa ? `<br/>Área: ${escapeHTML(p.areaHa)} ha` : ''}`);
+            poly.addTo(adminPolygonsLayer);
+            latlngs.forEach((ll) => bounds.push(ll));
+          }
+        }
+      });
+
+      // 2. Pontos amostrais (scouts) + dados do mapa de calor
+      const heatPoints = [];
+      let geoCount = 0;
+
+      allScouts.forEach((s, idx) => {
+        if (!s) return;
+        if (plotFilter !== 'all' && String(s.plotId) !== String(plotFilter)) return;
+        const dtStr = (s.date || '').slice(0, 10);
+        if (fromVal && dtStr && dtStr < fromVal) return;
+        if (toVal && dtStr && dtStr > toVal) return;
+
+        const ll = extractLatLng(s);
+        if (!ll) return;
+        geoCount++;
+        bounds.push(ll);
+
+        const sev = computeScoutSeverity(s, heatTarget);
+        heatPoints.push([ll[0], ll[1], sev.weight]);
+
+        if (showAdminPoints) {
+          const fill = sev.status === 'nde' ? '#e11d48' : sev.status === 'warn' ? '#f59e0b' : '#059669';
+          const plotObj = plots.find((p) => String(p.id || p.name) === String(s.plotId));
+          const plotName = plotObj?.name || s.plotName || s.plotId || 'Talhão';
+          const popupHtml = `
+            <div style="font-size:12px;line-height:1.4;">
+              <strong>Ponto #${idx + 1} • ${escapeHTML(plotName)}</strong><br/>
+              <span>Data: ${escapeHTML(dtStr || 'N/I')}</span><br/>
+              <span>${sev.details.length ? escapeHTML(sev.details.join(' | ')) : 'Sem ocorrência registrada'}</span>
+            </div>
+          `;
+          L.circleMarker(ll, {
+            radius: 7,
+            color: '#ffffff',
+            weight: 2,
+            fillColor: fill,
+            fillOpacity: 0.92
+          }).bindPopup(popupHtml).addTo(adminPointsLayer);
+        }
+      });
+
+      // 3. Armadilhas (traps)
+      if (showAdminPoints) {
+        allTraps.forEach((tr) => {
+          if (!tr) return;
+          if (plotFilter !== 'all' && String(tr.plotId) !== String(plotFilter)) return;
+          const ll = extractLatLng(tr);
+          if (!ll) return;
+          bounds.push(ll);
+          L.circleMarker(ll, {
+            radius: 7,
+            color: '#ffffff',
+            weight: 2,
+            fillColor: '#0284c7',
+            fillOpacity: 0.92
+          }).bindPopup(`<strong>Armadilha: ${escapeHTML(tr.name || tr.id || 'Etanol')}</strong><br/>Capturas: ${escapeHTML(tr.count ?? tr.captured ?? 0)}`).addTo(adminPointsLayer);
+        });
+      }
+
+      // 4. Camada de Mapa de Calor (Heatmap)
+      if (showAdminHeat && heatPoints.length && typeof L.heatLayer === 'function') {
+        adminHeatLayer = L.heatLayer(heatPoints, {
+          radius: 32,
+          blur: 22,
+          maxZoom: 17,
+          gradient: { 0.2: '#22c55e', 0.5: '#eab308', 0.8: '#f97316', 1.0: '#dc2626' }
+        }).addTo(map);
+      }
+
+      const countLabel = document.getElementById('admin-map-coords-count');
+      if (countLabel) {
+        countLabel.textContent = `${geoCount} ponto(s) georreferenciado(s)`;
+      }
+
+      if (bounds.length) {
+        map.fitBounds(L.latLngBounds(bounds), { padding: [28, 28], maxZoom: 16 });
+      }
+    };
+
+    window.renderSelectedFarmReport = () => {
+      const box = document.getElementById('admin-report-document');
+      if (!box) return;
+      const farmId = document.getElementById('rep-farm-select')?.value || 'fazenda-principal';
+      const plotFilter = document.getElementById('rep-plot-select')?.value || 'all';
+      const fromVal = document.getElementById('rep-date-from')?.value || '';
+      const toVal = document.getElementById('rep-date-to')?.value || '';
+
+      const d = currentReportFarmData || {};
+      const plots = Array.isArray(d.plots) ? d.plots : Object.values(d.plots || {});
+      const allScouts = Array.isArray(d.scouts) ? d.scouts : Object.values(d.scouts || {});
+      const allTraps = Array.isArray(d.traps) ? d.traps : Object.values(d.traps || {});
+
+      const scouts = allScouts.filter((s) => {
+        if (!s) return false;
+        if (plotFilter !== 'all' && String(s.plotId) !== String(plotFilter)) return false;
+        const dtStr = (s.date || '').slice(0, 10);
+        if (fromVal && dtStr && dtStr < fromVal) return false;
+        if (toVal && dtStr && dtStr > toVal) return false;
+        return true;
+      });
+
+      const traps = allTraps.filter((t) => {
+        if (!t) return false;
+        if (plotFilter !== 'all' && String(t.plotId) !== String(plotFilter)) return false;
+        return true;
+      });
+
+      const appName = document.getElementById('cfg-app-name')?.value.trim() || 'CropCoffe MIP';
+      const pdfTitle = document.getElementById('pdf-title')?.value.trim() || 'Laudo Técnico de Monitoramento MIP — Café';
+      const farmName = currentReportFarmMeta?.name || farmId;
+      const ownerName = currentReportFarmMeta?.owner || 'Não informado';
+      const plotObj = plots.find((p) => String(p.id || p.name) === String(plotFilter));
+      const plotLabel = plotFilter === 'all' ? 'Todos os Talhões' : (plotObj?.name || plotFilter);
+
+      const rowsHtml = editorTargets.map((t) => {
+        let sampled = 0;
+        let affected = 0;
+        scouts.forEach((s) => {
+          const base = t.group === 'frutos'
+            ? Number(s.fruitsSampled || s.baseFruits || 20)
+            : t.group === 'ramos'
+              ? Number(s.branchesSampled || s.baseBranches || 10)
+              : Number(s.leavesSampled || s.baseLeaves || 20);
+          sampled += base;
+
+          const entry = s.counts?.[t.id] || s.targets?.[t.id] || s[t.id];
+          if (typeof entry === 'number') {
+            affected += entry;
+          } else if (entry && typeof entry === 'object') {
+            const firstSub = Array.isArray(t.subItems) && t.subItems[0] ? t.subItems[0].id : null;
+            if (firstSub && typeof entry[firstSub] === 'number') {
+              affected += entry[firstSub];
+            } else {
+              const vals = Object.values(entry).filter((v) => typeof v === 'number');
+              affected += vals.length ? vals[0] : 0;
+            }
+          }
+        });
+
+        const pct = sampled > 0 ? (affected / sampled) * 100 : 0;
+        let statusLabel = 'Controlado';
+        let badgeCls = 'bg-emerald-100 text-emerald-800';
+        if (pct >= Number(t.ndePct || 0) && sampled > 0) {
+          statusLabel = 'Acima do NDE';
+          badgeCls = 'bg-rose-100 text-rose-800';
+        } else if (pct >= Number(t.warnPct || 0) && sampled > 0) {
+          statusLabel = 'Atenção';
+          badgeCls = 'bg-amber-100 text-amber-800';
+        }
+
+        return `
+          <tr class="border-b border-slate-200">
+            <td class="py-2 px-3 font-bold text-slate-900">${escapeHTML(t.name)}</td>
+            <td class="py-2 px-3 capitalize text-slate-600">${escapeHTML(t.group)}</td>
+            <td class="py-2 px-3 font-mono text-center">${affected} / ${sampled}</td>
+            <td class="py-2 px-3 font-mono font-black text-center">${pct.toFixed(1)}%</td>
+            <td class="py-2 px-3 font-mono text-center text-slate-600">${Number(t.warnPct || 0)}% / ${Number(t.ndePct || 0)}%</td>
+            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full font-extrabold text-[11px] ${badgeCls}">${statusLabel}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      const criticalTargets = editorTargets.filter((t) => {
+        let sampled = 0, affected = 0;
+        scouts.forEach((s) => {
+          const base = t.group === 'frutos' ? Number(s.fruitsSampled || 20) : t.group === 'ramos' ? Number(s.branchesSampled || 10) : Number(s.leavesSampled || 20);
+          sampled += base;
+          const entry = s.counts?.[t.id] || s.targets?.[t.id] || s[t.id];
+          if (typeof entry === 'number') affected += entry;
+          else if (entry && typeof entry === 'object') {
+            const vals = Object.values(entry).filter((v) => typeof v === 'number');
+            affected += vals.length ? vals[0] : 0;
+          }
+        });
+        return sampled > 0 && ((affected / sampled) * 100) >= Number(t.ndePct || 0);
+      });
+
+      const adviceText = !scouts.length
+        ? 'Nenhuma vistoria sincronizada encontrada para os filtros selecionados nesta fazenda.'
+        : criticalTargets.length
+          ? `${document.getElementById('rule-nde-msg')?.value.trim() || 'NDE atingido.'} Alvos críticos: ${criticalTargets.map((x) => x.name).join(', ')}.`
+          : (document.getElementById('rule-warn-msg')?.value.trim() || 'Monitoramento dentro dos parâmetros operacionais.');
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-emerald-700 pb-4">
+          <div>
+            <p class="text-[11px] font-black uppercase tracking-wider text-emerald-700">${escapeHTML(appName)}</p>
+            <h3 class="text-lg font-black text-slate-900">${escapeHTML(pdfTitle)}</h3>
+            <p class="text-xs text-slate-600 mt-1">
+              <strong>Fazenda:</strong> ${escapeHTML(farmName)} (<span class="font-mono">${escapeHTML(farmId)}</span>) •
+              <strong>Proprietário:</strong> ${escapeHTML(ownerName)} •
+              <strong>Recorte:</strong> ${escapeHTML(plotLabel)}
+            </p>
+          </div>
+          <div class="text-right text-[11px] text-slate-500">
+            <p><strong>Emissão:</strong> ${new Date().toLocaleString('pt-BR')}</p>
+            <p><strong>Talhões:</strong> ${plots.length} • <strong>Pontos:</strong> ${scouts.length} • <strong>Armadilhas:</strong> ${traps.length}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-bold uppercase text-slate-500">Pontos Avaliados</p>
+            <p class="text-xl font-black text-slate-900 font-mono">${scouts.length}</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-bold uppercase text-slate-500">Talhões Cadastrados</p>
+            <p class="text-xl font-black text-slate-900 font-mono">${plots.length}</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-bold uppercase text-slate-500">Armadilhas Ativas</p>
+            <p class="text-xl font-black text-slate-900 font-mono">${traps.length}</p>
+          </div>
+          <div class="p-3 rounded-xl ${criticalTargets.length ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'} border">
+            <p class="text-[10px] font-bold uppercase ${criticalTargets.length ? 'text-rose-700' : 'text-emerald-700'}">Alvos Acima do NDE</p>
+            <p class="text-xl font-black font-mono ${criticalTargets.length ? 'text-rose-800' : 'text-emerald-800'}">${criticalTargets.length}</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-900 text-white text-[11px] uppercase">
+              <tr>
+                <th class="py-2 px-3">Praga / Doença</th>
+                <th class="py-2 px-3">Órgão</th>
+                <th class="py-2 px-3 text-center">Afetados / Amostra</th>
+                <th class="py-2 px-3 text-center">Incidência</th>
+                <th class="py-2 px-3 text-center">Atenção / NDE</th>
+                <th class="py-2 px-3 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 bg-white">${rowsHtml}</tbody>
+          </table>
+        </div>
+
+        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+          <p class="font-black text-amber-950 uppercase text-[11px]"><i class="fa-solid fa-clipboard-list mr-1"></i> Análise & Recomendação Técnica</p>
+          <p class="text-slate-800 leading-relaxed">${escapeHTML(adviceText)}</p>
+        </div>
+      `;
+    };
+
+    window.printAdminReportPreview = () => {
+      const content = document.getElementById('admin-report-document')?.innerHTML;
+      if (!content) return;
+      const win = window.open('', '_blank');
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Relatório Técnico MIP — CropCoffe</title>
+          <script src="https://cdn.tailwindcss.com"><\/script>
+        </head>
+        <body class="p-6 bg-white text-slate-900">${content}</body>
+        </html>
+      `);
+      win.document.close();
+      setTimeout(() => { win.focus(); win.print(); }, 450);
     };
 
     function initAdmin() {
@@ -1078,11 +1739,107 @@
       let latestFarmsMap = {};
       let latestMainFarms = [];
       let latestLicensesEntries = [];
+      window.__latestMainFarms = latestMainFarms;
+      window.__latestLicensesEntries = latestLicensesEntries;
 
       function formatPersonLabel(u) {
         if (!u) return '';
         return u.name ? `${u.name} (${u.email || ''})` : (u.email || '');
       }
+
+
+      function getPlotsForFarm(farmId, farmNode, mainFarmsArr) {
+        let rawPlots = [];
+        if (farmId === 'fazenda-principal') {
+          const mainNodeData = window.__latestMainFarmData || {};
+          rawPlots = mainNodeData.plots || [];
+          if (!Array.isArray(rawPlots) && rawPlots && typeof rawPlots === 'object') {
+            rawPlots = Object.values(rawPlots);
+          }
+          if (!rawPlots.length && Array.isArray(mainFarmsArr)) {
+            const found = mainFarmsArr.find((item) => item && String(item.id || item.name) === 'fazenda-principal');
+            if (found && Array.isArray(found.plots)) rawPlots = found.plots;
+          }
+        } else {
+          const d = farmNode?.data || farmNode || {};
+          rawPlots = d.plots || farmNode?.plots || [];
+          if (!Array.isArray(rawPlots) && rawPlots && typeof rawPlots === 'object') {
+            rawPlots = Object.values(rawPlots);
+          }
+        }
+        return Array.isArray(rawPlots) ? rawPlots.filter(Boolean) : [];
+      }
+
+      function renderFarmPlotsSection(farmId, farmNode, mainFarmsArr) {
+        const plots = getPlotsForFarm(farmId, farmNode, mainFarmsArr);
+        const plotsChips = plots.length
+          ? plots.map((p, idx) => {
+              const pName = escapeHTML(p.name || p.id || `Talhão ${idx + 1}`);
+              const pArea = p.areaHa || p.area ? ` (${escapeHTML(p.areaHa || p.area)} ha)` : '';
+              return `
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-[10px]">
+                  <i class="fa-solid fa-layer-group text-emerald-700"></i>${pName}${pArea}
+                  <button type="button" onclick="removeFarmPlot('${escapeHTML(farmId)}', ${idx})" class="text-rose-600 hover:text-rose-800 ml-0.5" title="Remover talhão">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </span>
+              `;
+            }).join('')
+          : '<span class="text-[10px] text-slate-400 italic">Nenhum talhão cadastrado nesta fazenda</span>';
+
+        return `
+          <div class="pt-2 border-t border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-black uppercase text-slate-600">Talhões da Fazenda (${plots.length}):</span>
+            </div>
+            <div class="flex flex-wrap gap-1">${plotsChips}</div>
+            <div class="flex items-center gap-1 pt-1">
+              <input type="text" id="plot-name-${escapeHTML(farmId)}" placeholder="Nome do talhão (ex: Talhão 01)"
+                class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-bold" />
+              <input type="number" step="0.1" id="plot-area-${escapeHTML(farmId)}" placeholder="Ha"
+                class="w-16 px-1.5 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-mono font-bold" />
+              <button type="button" onclick="addFarmPlot('${escapeHTML(farmId)}')"
+                class="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-[10px]">
+                + Talhão
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      window.addFarmPlot = async (farmId) => {
+        const nameInput = document.getElementById(`plot-name-${farmId}`);
+        const areaInput = document.getElementById(`plot-area-${farmId}`);
+        const name = nameInput?.value.trim();
+        if (!name) return alert('Informe o nome do talhão.');
+        const areaHa = areaInput?.value ? Number(areaInput.value) : null;
+
+        const basePath = farmId === 'fazenda-principal'
+          ? 'cropcoffe/fazenda-principal/data/plots'
+          : `cropcoffe/farms/${farmId}/data/plots`;
+
+        const currentPlots = getPlotsForFarm(farmId, latestFarmsMap[farmId], latestMainFarms);
+        const newPlot = {
+          id: name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString().slice(-4),
+          name,
+          ...(areaHa !== null && !Number.isNaN(areaHa) ? { areaHa } : {}),
+          createdAt: Date.now()
+        };
+
+        await set(ref(rtdb, basePath), [...currentPlots, newPlot]);
+        if (nameInput) nameInput.value = '';
+        if (areaInput) areaInput.value = '';
+      };
+
+      window.removeFarmPlot = async (farmId, plotIdx) => {
+        if (!confirm('Remover este talhão da fazenda?')) return;
+        const basePath = farmId === 'fazenda-principal'
+          ? 'cropcoffe/fazenda-principal/data/plots'
+          : `cropcoffe/farms/${farmId}/data/plots`;
+        const currentPlots = getPlotsForFarm(farmId, latestFarmsMap[farmId], latestMainFarms);
+        const updated = currentPlots.filter((_, idx) => idx !== plotIdx);
+        await set(ref(rtdb, basePath), updated);
+      };
 
       function renderFarmsAndTechnicians() {
         const wsBox = document.getElementById('admin-workspaces-list');
@@ -1105,7 +1862,7 @@
                 name: f.name || fid,
                 owner: f.owner || f.ownerName || f.proprietario || '',
                 city: f.city || '',
-                canDelete: false
+                canDelete: fid !== 'fazenda-principal'
               });
             }
           });
@@ -1123,7 +1880,7 @@
                   name: f.name || fid,
                   owner: f.owner || f.ownerName || f.proprietario || meta.owner || '',
                   city: f.city || meta.city || '',
-                  canDelete: false
+                  canDelete: fid !== 'fazenda-principal'
                 });
               }
             });
@@ -1144,7 +1901,7 @@
               name: l.farmId,
               owner: '',
               city: '',
-              canDelete: false
+              canDelete: l.farmId !== 'fazenda-principal'
             });
           }
         });
@@ -1193,17 +1950,20 @@
                   <i class="fa-solid fa-user-helmet-safety mr-1 text-emerald-700"></i><strong>Técnicos (${techUsers.length}):</strong> ${escapeHTML(techsText)}
                 </p>
               </div>
+
+              ${renderFarmPlotsSection(f.id, latestFarmsMap[f.id], latestMainFarms)}
             </div>
           `;
         });
 
+        syncReportFarmDropdown(combinedFarms);
         wsBox.innerHTML = farmCards.length
           ? farmCards.join('')
           : '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px]">Workspace padrão: <strong>fazenda-principal</strong></div>';
       }
 
       const unsubMainAppFarms = onValue(ref(rtdb, 'cropcoffe/fazenda-principal/data/appSettings/farms'), (snap) => {
-        latestMainFarms = snap.exists() ? snap.val() : [];
+        latestMainFarms = snap.exists() ? snap.val() : []; window.__latestMainFarms = latestMainFarms;
         renderFarmsAndTechnicians();
       });
 
@@ -1221,7 +1981,7 @@
           return;
         }
         const entries = Object.entries(snap.val());
-        latestLicensesEntries = entries;
+        latestLicensesEntries = entries; window.__latestLicensesEntries = latestLicensesEntries;
         renderFarmsAndTechnicians();
 
         listEl.innerHTML = entries.map(([uid, l]) => `
